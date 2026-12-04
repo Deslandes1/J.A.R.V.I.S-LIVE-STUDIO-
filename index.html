@@ -20,7 +20,7 @@
             height: 100vh;
             display: flex;
             flex-direction: column;
-            overflow: hidden; /* Prevents the whole page from scrolling */
+            overflow: hidden;
         }
 
         header {
@@ -50,9 +50,10 @@
             flex: 1;
             padding: 20px;
             gap: 20px;
-            overflow: hidden; /* Prevents the main container from scrolling */
+            overflow: hidden;
         }
 
+        /* --- MAIN VIDEO AREA --- */
         .video-container {
             flex: 3;
             background-color: #000;
@@ -65,10 +66,11 @@
             overflow: hidden;
         }
 
-        video {
+        #main-video {
             width: 100%;
             height: 100%;
             object-fit: contain;
+            display: none; /* Hidden until stream starts */
         }
 
         .no-signal {
@@ -77,20 +79,58 @@
             color: #444;
             font-weight: bold;
             letter-spacing: 5px;
-            display: none;
+        }
+
+        /* Grid for other participants (guests) */
+        .guest-grid {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            max-width: 50%;
+            justify-content: flex-end;
+        }
+
+        .guest-video-wrapper {
+            width: 200px;
+            height: 150px;
+            background: #111;
+            border: 2px solid #00bcd4;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .guest-video-wrapper video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .guest-name {
+            position: absolute;
+            bottom: 5px;
+            left: 5px;
+            background: rgba(0,0,0,0.7);
+            padding: 2px 5px;
+            font-size: 10px;
+            color: #fff;
+            border-radius: 3px;
         }
 
         /* --- DASHBOARD & SCROLLING --- */
         .dashboard {
             flex: 1;
-            min-width: 350px;
+            min-width: 380px;
             background-color: #111;
             border: 1px solid #333;
             border-radius: 8px;
             display: flex;
             flex-direction: column;
             max-height: 100%; 
-            overflow: hidden; /* Contains the scrollable area */
+            overflow: hidden;
         }
 
         .dashboard-header {
@@ -101,30 +141,53 @@
 
         .dashboard-header h2 {
             color: #fff;
+            margin-bottom: 10px;
+        }
+
+        /* Invite Link Box */
+        .invite-box {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .invite-box input {
+            flex: 1;
+            padding: 10px;
+            background: #222;
+            border: 1px solid #444;
+            color: #00bcd4;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        .invite-box button {
+            background-color: #00bcd4;
+            color: #000;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .invite-box button:hover {
+            background-color: #008ba3;
         }
 
         .scrollable-content {
             padding: 20px;
-            overflow-y: auto; /* THIS ALLOWS THE SIDEBAR TO SCROLL */
+            overflow-y: auto;
             display: flex;
             flex-direction: column;
             gap: 20px;
             flex: 1;
         }
 
-        /* Custom Scrollbar for dark theme */
-        .scrollable-content::-webkit-scrollbar {
-            width: 8px;
-        }
-        .scrollable-content::-webkit-scrollbar-track {
-            background: #1a1a1a;
-        }
-        .scrollable-content::-webkit-scrollbar-thumb {
-            background: #00bcd4;
-            border-radius: 4px;
-        }
+        .scrollable-content::-webkit-scrollbar { width: 8px; }
+        .scrollable-content::-webkit-scrollbar-track { background: #1a1a1a; }
+        .scrollable-content::-webkit-scrollbar-thumb { background: #00bcd4; border-radius: 4px; }
 
-        /* --- CONTROLS --- */
         .control-group {
             background: #1a1a1a;
             padding: 15px;
@@ -153,9 +216,7 @@
             font-weight: bold;
         }
 
-        button:hover {
-            background-color: #555;
-        }
+        button:hover { background-color: #555; }
 
         /* Camera Switcher Grid */
         .camera-grid {
@@ -207,13 +268,8 @@
             background: #444;
         }
 
-        .cam-control-btn.muted {
-            background: #d32f2f;
-        }
-
-        .cam-control-btn.cam-off {
-            background: #ff9800;
-        }
+        .cam-control-btn.muted { background: #d32f2f; }
+        .cam-control-btn.cam-off { background: #ff9800; }
 
         /* Master Audio */
         #master-mute-btn {
@@ -222,9 +278,7 @@
             margin-top: 10px;
         }
 
-        #master-mute-btn.muted {
-            background-color: #4caf50;
-        }
+        #master-mute-btn.muted { background-color: #4caf50; }
 
         label {
             display: block;
@@ -232,10 +286,7 @@
             font-size: 14px;
         }
 
-        input[type="range"] {
-            width: 100%;
-            margin-top: 5px;
-        }
+        input[type="range"] { width: 100%; margin-top: 5px; }
 
         /* Chat Box */
         .chat-group {
@@ -269,59 +320,66 @@
             border-radius: 4px;
         }
 
-        .chat-input button {
-            padding: 10px 20px;
-        }
+        .chat-input button { padding: 10px 20px; }
     </style>
 </head>
 <body>
 
     <header>
         <h1>J.A.R.V.I.S LIVE STUDIO</h1>
-        <div class="status" id="connection-status">Status: Disconnected</div>
+        <div class="status" id="connection-status">Status: Initializing...</div>
     </header>
 
     <main>
         <!-- Main Video Display -->
         <div class="video-container">
             <video id="main-video" autoplay playsinline></video>
-            <div class="no-signal" id="no-signal">NO SIGNAL</div>
+            <div class="no-signal" id="no-signal">WAITING FOR CONNECTION</div>
+            
+            <!-- Guests (Other users) appear here -->
+            <div class="guest-grid" id="guest-grid">
+                <!-- Guest videos injected via JS -->
+            </div>
         </div>
 
         <!-- Scrollable Dashboard -->
         <div class="dashboard">
             <div class="dashboard-header">
                 <h2>Studio Controls</h2>
+                
+                <!-- Invite Link Section -->
+                <div class="invite-box">
+                    <input type="text" id="invite-link" readonly value="Generating link...">
+                    <button onclick="copyInviteLink()">Copy Link</button>
+                </div>
             </div>
             
             <div class="scrollable-content">
                 <!-- Camera Switcher -->
                 <div class="control-group">
                     <h3>Camera Switching (10)</h3>
-                    <div class="camera-grid" id="camera-switcher-grid">
-                        <!-- Buttons generated by JS -->
-                    </div>
+                    <div class="camera-grid" id="camera-switcher-grid"></div>
                 </div>
 
                 <!-- Master Audio -->
                 <div class="control-group">
-                    <h3>Master Audio</h3>
-                    <label>Master Volume: <input type="range" id="master-volume-slider" min="0" max="1" step="0.1" value="1"></label>
-                    <button id="master-mute-btn" onclick="toggleMasterMute()">🔊 Master Mute</button>
+                    <h3>My Audio</h3>
+                    <label>Volume: <input type="range" id="master-volume-slider" min="0" max="1" step="0.1" value="1"></label>
+                    <button id="master-mute-btn" onclick="toggleMasterMute()">🔊 Mute My Mic</button>
                 </div>
 
                 <!-- Individual Camera Panels -->
                 <div class="control-group">
                     <h3>Camera Control Panels</h3>
-                    <div id="camera-panels-container">
-                        <!-- 10 Panels generated by JS -->
-                    </div>
+                    <div id="camera-panels-container"></div>
                 </div>
 
                 <!-- Live Chat -->
                 <div class="control-group chat-group">
                     <h3>Live Chat</h3>
-                    <div class="chat-window" id="chat-window"></div>
+                    <div class="chat-window" id="chat-window">
+                        <div style="color:#888; font-style:italic;">Connecting to chat...</div>
+                    </div>
                     <div class="chat-input">
                         <input type="text" id="chat-input" placeholder="Type a message...">
                         <button onclick="sendMessage()">Send</button>
@@ -332,9 +390,30 @@
     </main>
 
     <script>
+        // --- STATE VARIABLES ---
         let peer = null;
+        let myPeerId = null;
         let activeCamera = 1; 
         let isMasterMuted = false;
+        let localStream = null;
+        
+        // Arrays to manage connections
+        const connections = []; // Data connections (chat)
+        const calls = {};       // Media connections (video/audio)
+
+        // Check URL for a room ID (if guest joined via link)
+        const urlParams = new URLSearchParams(window.location.search);
+        let roomId = urlParams.get('room');
+
+        // If no room ID exists, create a new one (Host mode)
+        if (!roomId) {
+            roomId = 'JARVIS-' + Math.floor(1000 + Math.random() * 9000);
+            // Update URL without reloading page so the host can copy it
+            window.history.replaceState(null, null, `?room=${roomId}`);
+        } else {
+            // Guest mode: Change UI title slightly
+            document.querySelector('header h1').textContent = 'J.A.R.V.I.S GUEST VIEW';
+        }
 
         // Camera State Configuration (10 Cameras)
         const cameraStates = [
@@ -356,15 +435,176 @@
         const statusDiv = document.getElementById('connection-status');
         const masterVolumeSlider = document.getElementById('master-volume-slider');
         const masterMuteBtn = document.getElementById('master-mute-btn');
+        const inviteLinkInput = document.getElementById('invite-link');
+        const chatWindow = document.getElementById('chat-window');
 
-        // Initialize the App
-        function init() {
+        // --- INITIALIZATION ---
+        async function init() {
             buildCameraSwitcher();
             buildCameraPanels();
+            
+            // Set invite link based on current URL
+            inviteLinkInput.value = window.location.href;
+
+            // Get local media first
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                videoElement.srcObject = localStream;
+                videoElement.style.display = 'block';
+                noSignal.style.display = 'none';
+            } catch (err) {
+                console.error("Camera access denied", err);
+                noSignal.textContent = "CAMERA ACCESS DENIED";
+            }
+
+            // Connect to PeerJS Server
             initPeer();
         }
 
-        // Generate the 10 camera switch buttons
+        function initPeer() {
+            // Create a peer using the Room ID as the ID
+            peer = new Peer(roomId, {
+                debug: 2 // Set to 0 in production to hide console logs
+            });
+
+            peer.on('open', (id) => {
+                statusDiv.textContent = `Status: Live (Room: ${id})`;
+                statusDiv.style.color = '#4caf50';
+                
+                // If this is a guest, call the host
+                if (urlParams.get('room')) {
+                    connectToHost();
+                }
+            });
+
+            peer.on('error', (err) => {
+                console.error(err);
+                statusDiv.textContent = 'Status: Error';
+                statusDiv.style.color = '#ff5252';
+                if (err.type === 'unavailable-id') {
+                    alert("This room is already full or active. Please refresh.");
+                }
+            });
+
+            // Handle incoming calls (Host receives guest calls)
+            peer.on('call', (call) => {
+                call.answer(localStream); // Answer with our webcam
+                
+                call.on('stream', (remoteStream) => {
+                    // Add guest to the screen
+                    addGuestToGrid(call.peer, remoteStream);
+                });
+
+                call.on('close', () => {
+                    removeGuestFromGrid(call.peer);
+                });
+            });
+
+            // Handle data connections (Chat)
+            peer.on('connection', (conn) => {
+                setupDataConnection(conn);
+            });
+        }
+
+        // If we are a guest, call the host
+        function connectToHost() {
+            statusDiv.textContent = `Status: Connecting to Host...`;
+            
+            // Setup data connection for chat
+            const conn = peer.connect(roomId);
+            setupDataConnection(conn);
+
+            // Call host to send our video
+            const call = peer.call(roomId, localStream);
+            calls[roomId] = call;
+
+            call.on('stream', (remoteStream) => {
+                // Display host's video on main screen
+                videoElement.srcObject = remoteStream;
+                videoElement.style.display = 'block';
+                noSignal.style.display = 'none';
+                statusDiv.textContent = `Status: Connected to Host`;
+            });
+        }
+
+        // --- CHAT & CONNECTIONS ---
+        function setupDataConnection(conn) {
+            conn.on('open', () => {
+                connections.push(conn);
+                addChatMessage('System', 'User connected to chat.', '#4caf50');
+            });
+
+            conn.on('data', (data) => {
+                if (data.type === 'chat') {
+                    addChatMessage(data.sender, data.message, '#00bcd4');
+                }
+            });
+
+            conn.on('close', () => {
+                const index = connections.indexOf(conn);
+                if (index > -1) connections.splice(index, 1);
+            });
+        }
+
+        // --- CHAT UI ---
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const message = input.value.trim();
+            if (message !== '') {
+                // Add to my screen
+                addChatMessage('You', message, '#fff');
+                
+                // Broadcast to everyone else
+                const data = { type: 'chat', sender: 'User', message: message };
+                connections.forEach(conn => {
+                    if (conn.open) conn.send(data);
+                });
+                
+                input.value = '';
+            }
+        }
+
+        function addChatMessage(sender, message, color) {
+            if (chatWindow.innerHTML.includes('Connecting to chat...')) {
+                chatWindow.innerHTML = ''; // Clear placeholder
+            }
+            const msgDiv = document.createElement('div');
+            msgDiv.style.marginBottom = '8px';
+            msgDiv.innerHTML = `<strong style="color: ${color};">${sender}:</strong> ${message}`;
+            chatWindow.appendChild(msgDiv);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        document.getElementById('chat-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        // --- GUEST GRID MANAGEMENT ---
+        function addGuestToGrid(peerId, stream) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'guest-video-wrapper';
+            wrapper.id = `guest-${peerId}`;
+            
+            const video = document.createElement('video');
+            video.autoplay = true;
+            video.playsInline = true;
+            video.srcObject = stream;
+
+            const nameTag = document.createElement('div');
+            nameTag.className = 'guest-name';
+            nameTag.textContent = `User ${peerId.substring(0,4)}`;
+
+            wrapper.appendChild(video);
+            wrapper.appendChild(nameTag);
+            document.getElementById('guest-grid').appendChild(wrapper);
+        }
+
+        function removeGuestFromGrid(peerId) {
+            const el = document.getElementById(`guest-${peerId}`);
+            if (el) el.remove();
+        }
+
+        // --- CAMERA CONTROLS ---
         function buildCameraSwitcher() {
             const grid = document.getElementById('camera-switcher-grid');
             cameraStates.forEach(cam => {
@@ -377,7 +617,6 @@
             });
         }
 
-        // Generate the 10 camera control panels
         function buildCameraPanels() {
             const container = document.getElementById('camera-panels-container');
             cameraStates.forEach(cam => {
@@ -394,10 +633,10 @@
                     </div>
                     <div class="camera-controls">
                         <button class="cam-control-btn ${cam.isMuted ? 'muted' : ''}" id="mute-btn-${cam.id}" onclick="toggleCameraMute(${cam.id})">
-                            ${cam.isMuted ? '🔇 Unmute Mic' : '🎤 Mute Mic'}
+                            ${cam.isMuted ? '🔇 Unmute' : '🎤 Mute'}
                         </button>
                         <button class="cam-control-btn ${!cam.isOpen ? 'cam-off' : ''}" id="power-btn-${cam.id}" onclick="toggleCameraPower(${cam.id})">
-                            ${cam.isOpen ? 'Close Cam' : 'Open Cam'}
+                            ${cam.isOpen ? 'Close' : 'Open'}
                         </button>
                     </div>
                 `;
@@ -405,109 +644,53 @@
             });
         }
 
-        // Initialize PeerJS (WebRTC)
-        function initPeer() {
-            // Generate a random ID for the studio host
-            const hostId = 'jarvis-studio-' + Math.floor(Math.random() * 10000);
-            peer = new Peer(hostId);
-
-            peer.on('open', (id) => {
-                statusDiv.textContent = `Status: Live (ID: ${id})`;
-                statusDiv.style.color = '#4caf50';
-                connectToCameraFeed(activeCamera);
-            });
-
-            peer.on('error', (err) => {
-                console.error(err);
-                statusDiv.textContent = 'Status: Error';
-                statusDiv.style.color = '#ff5252';
-            });
-
-            peer.on('call', (call) => {
-                call.answer();
-                call.on('stream', (remoteStream) => {
-                    videoElement.srcObject = remoteStream;
-                    noSignal.style.display = 'none';
-                });
-            });
-        }
-
-        // Switch the main video view to a specific camera
         function switchCamera(camId) {
             activeCamera = camId;
-            
-            // Update UI buttons
             document.querySelectorAll('.cam-btn').forEach((btn) => {
-                if (btn.id === `switch-btn-${camId}`) {
-                    btn.classList.add('active');
-                } else {
-                    btn.classList.remove('active');
-                }
+                if (btn.id === `switch-btn-${camId}`) btn.classList.add('active');
+                else btn.classList.remove('active');
             });
-
             connectToCameraFeed(camId);
         }
 
-        // Simulate connecting to the camera feed
         function connectToCameraFeed(camId) {
             const cam = cameraStates.find(c => c.id === camId);
-            
             if (!cam.isOpen) {
                 videoElement.srcObject = null;
                 noSignal.style.display = 'block';
                 noSignal.textContent = "CAMERA OFFLINE";
                 return;
             }
-
-            // For demonstration, we use the device webcam.
-            // In a real scenario, use PeerJS to call the specific camera ID.
-            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-                navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-                    .then(function (stream) {
-                        // If the camera is muted in the panel, disable its audio track
-                        if (cam.isMuted) {
-                            stream.getAudioTracks().forEach(track => track.enabled = false);
-                        }
-                        
-                        videoElement.srcObject = stream;
-                        videoElement.muted = isMasterMuted;
-                        videoElement.volume = masterVolumeSlider.value;
-                        noSignal.style.display = 'none';
-                    })
-                    .catch(function (error) {
-                        console.log("Camera Error:", error);
-                        noSignal.style.display = 'block';
-                        noSignal.textContent = "NO CAMERA FOUND";
-                    });
+            if (localStream) {
+                videoElement.srcObject = localStream;
+                videoElement.style.display = 'block';
+                noSignal.style.display = 'none';
             }
         }
 
-        // Toggle Microphone for a specific camera
         function toggleCameraMute(camId) {
             const cam = cameraStates.find(c => c.id === camId);
             cam.isMuted = !cam.isMuted;
-            
             const btn = document.getElementById(`mute-btn-${camId}`);
+            
             if (cam.isMuted) {
                 btn.classList.add('muted');
-                btn.textContent = '🔇 Unmute Mic';
+                btn.textContent = '🔇 Unmute';
             } else {
                 btn.classList.remove('muted');
-                btn.textContent = '🎤 Mute Mic';
+                btn.textContent = '🎤 Mute';
             }
 
-            // If this is the active camera, mute the live stream audio immediately
-            if (activeCamera === camId && videoElement.srcObject) {
-                const audioTracks = videoElement.srcObject.getAudioTracks();
+            // Mute the actual local audio track
+            if (localStream) {
+                const audioTracks = localStream.getAudioTracks();
                 audioTracks.forEach(track => track.enabled = !cam.isMuted);
             }
         }
 
-        // Open or Close a specific camera
         function toggleCameraPower(camId) {
             const cam = cameraStates.find(c => c.id === camId);
             cam.isOpen = !cam.isOpen;
-            
             const panel = document.getElementById(`panel-cam-${camId}`);
             const statusText = document.getElementById(`status-${camId}`);
             const btn = document.getElementById(`power-btn-${camId}`);
@@ -516,62 +699,53 @@
                 panel.classList.remove('offline');
                 statusText.textContent = 'ONLINE';
                 statusText.style.color = '#4caf50';
-                btn.textContent = 'Close Cam';
+                btn.textContent = 'Close';
                 btn.classList.remove('cam-off');
             } else {
                 panel.classList.add('offline');
                 statusText.textContent = 'OFFLINE';
                 statusText.style.color = '#ff5252';
-                btn.textContent = 'Open Cam';
+                btn.textContent = 'Open';
                 btn.classList.add('cam-off');
             }
-
-            // If closing the active camera, show NO SIGNAL on the main screen
-            if (activeCamera === camId) {
-                connectToCameraFeed(camId);
-            }
+            if (activeCamera === camId) connectToCameraFeed(camId);
         }
 
-        // Master Audio Controls
-        masterVolumeSlider.addEventListener('input', (e) => {
-            videoElement.volume = e.target.value;
-        });
-
+        // --- UTILITIES ---
         function toggleMasterMute() {
             isMasterMuted = !isMasterMuted;
-            videoElement.muted = isMasterMuted;
-            
+            if (localStream) {
+                localStream.getAudioTracks().forEach(track => track.enabled = !isMasterMuted);
+            }
             if (isMasterMuted) {
-                masterMuteBtn.textContent = '🔇 Unmute Master';
+                masterMuteBtn.textContent = '🔇 Unmute My Mic';
                 masterMuteBtn.classList.add('muted');
             } else {
-                masterMuteBtn.textContent = '🔊 Master Mute';
+                masterMuteBtn.textContent = '🔊 Mute My Mic';
                 masterMuteBtn.classList.remove('muted');
             }
         }
 
-        // Chat Functionality (Local demonstration)
-        function sendMessage() {
-            const input = document.getElementById('chat-input');
-            const message = input.value.trim();
-            if (message !== '') {
-                const chatWindow = document.getElementById('chat-window');
-                const msgDiv = document.createElement('div');
-                msgDiv.style.marginBottom = '8px';
-                msgDiv.innerHTML = `<strong style="color: #00bcd4;">Viewer:</strong> ${message}`;
-                chatWindow.appendChild(msgDiv);
-                chatWindow.scrollTop = chatWindow.scrollHeight;
-                input.value = '';
-            }
-        }
-
-        document.getElementById('chat-input').addEventListener('keypress', function (e) {
-            if (e.key === 'Enter') {
-                sendMessage();
-            }
+        masterVolumeSlider.addEventListener('input', (e) => {
+            videoElement.volume = e.target.value;
         });
 
-        // Start the application when the page loads
+        function copyInviteLink() {
+            inviteLinkInput.select();
+            inviteLinkInput.setSelectionRange(0, 99999); 
+            navigator.clipboard.writeText(inviteLinkInput.value);
+            
+            const btn = event.target;
+            const originalText = btn.textContent;
+            btn.textContent = 'Copied!';
+            btn.style.backgroundColor = '#4caf50';
+            
+            setTimeout(() => {
+                btn.textContent = originalText;
+                btn.style.backgroundColor = '#00bcd4';
+            }, 2000);
+        }
+
         window.onload = init;
     </script>
 </body>
