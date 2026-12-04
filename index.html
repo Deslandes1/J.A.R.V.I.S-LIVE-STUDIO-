@@ -253,16 +253,19 @@
         let audioContext = null;
         let gainNode = null;
         let activeSpeakerId = 'me';
+        let isRoomHub = false;
 
         let myName = "";
-        const knownPeers = new Set();  // Every peer ID known in the room mesh
-        const remoteNames = {};      // peerId -> displayName
-        const dataConnections = {};  // peerId -> DataConnection
-        const mediaCalls = {};       // peerId -> MediaConnection
-        const peerStreams = {};      // peerId -> MediaStream
+        const knownPeers = new Set();      // Every live peer ID in the room mesh
+        const remoteNames = {};          // peerId -> displayName
+        const dataConnections = {};      // peerId -> DataConnection
+        const mediaCalls = {};           // peerId -> MediaConnection
+        const peerStreams = {};          // peerId -> MediaStream
+        const seenChatIds = new Set();
+        const remoteAudioElements = {};  // peerId -> <audio> element for guaranteed multi-user audio
 
         // --- URL & ROOM SETUP ---
-        // Every user opening the base link or ?room=... joins the same default room unless they share a different ?room= link
+        // Every user opening the base link or ?room=... joins the exact same room together
         const urlParams = new URLSearchParams(window.location.search);
         const DEFAULT_ROOM_ID = 'JARVIS-GLOBAL-ROOM';
         let roomId = (urlParams.get('room') || '').trim();
@@ -271,8 +274,8 @@
             window.history.replaceState(null, '', `?room=${encodeURIComponent(roomId)}`);
         }
 
-        const rolePromptDefault = (roomId === DEFAULT_ROOM_ID) ? "Participant" : "Member";
-        myName = (prompt("Enter your name (optional):") || "").trim() || `${rolePromptDefault}-${Math.floor(100 + Math.random() * 900)}`;
+        const HUB_PEER_ID = `${roomId}-HUB`;
+        myName = (prompt("Enter your name (optional):") || "").trim() || `User-${Math.floor(100 + Math.random() * 900)}`;
 
         // --- DOM REFERENCES ---
         const mainVideo = document.getElementById('main-video');
@@ -292,7 +295,6 @@
             peerCountSpan.textContent = total;
         }
 
-        // --- SIDEBAR TOGGLE (MOBILE & DESKTOP) ---
         function toggleDashboard() {
             const dash = document.getElementById('dashboard');
             if (window.innerWidth <= 768) {
@@ -306,6 +308,11 @@
             if (audioContext && audioContext.state === 'suspended') {
                 audioContext.resume();
             }
+            Object.values(remoteAudioElements).forEach(el => {
+                if (el.paused) {
+                    el.play().catch(() => {});
+                }
+            });
         }
         document.addEventListener('click', resumeAudioContext);
         document.addEventListener('touchstart', resumeAudioContext);
@@ -360,8 +367,8 @@
             }
         }
 
-        // Deterministic tie-breaker so two peers connecting at the same moment never create duplicate/conflicting calls
-        function shouldInitiateTo(otherPeerId) {
+        // Deterministic tie-breaker so simultaneous mesh connections never duplicate media calls
+        function shouldInitiateCallTo(otherPeerId) {
             if (!myPeerId || !otherPeerId || myPeerId === otherPeerId) return false;
             return myPeerId.localeCompare(otherPeerId) < 0;
         }
@@ -378,81 +385,74 @@
                 }
             };
 
-            // Create an ephemeral peer ID so unlimited users can open the link and join the room
-            peer = new Peer(undefined, peerConfig);
+            // First user into the room claims HUB_PEER_ID so any subsequent user opening the link
+            // immediately discovers and connects in a full mesh with everyone in the room.
+            peer = new Peer(HUB_PEER_ID, peerConfig);
 
             peer.on('open', (id) => {
+                isRoomHub = (id === HUB_PEER_ID);
                 myPeerId = id;
                 statusDiv.textContent = `Live (${roomId})`;
                 statusDiv.style.color = '#4caf50';
-
-                // Announce presence into the room mesh via a room-anchor peer slot if available,
-                // or connect directly to any peers discovered via room signaling
-                joinRoomMesh();
             });
 
             peer.on('error', (err) => {
-                console.error("PeerJS Error:", err);
-                if (err.type === 'peer-unavailable') {
-                    // Normal when trying a room coordinator ID that isn't claimed yet
+                if (err.type === 'unavailable-id' && !isRoomHub) {
+                    // Room hub already active: connect as a standard peer with a unique ID
+                    if (peer) {
+                        try { peer.destroy(); } catch (e) {}
+                    }
+                    startParticipantPeer(peerConfig);
+                } else {
+                    console.error("PeerJS Error:", err);
                 }
             });
 
+            attachPeerListeners();
+        }
+
+        function startParticipantPeer(peerConfig) {
+            peer = new Peer(undefined, peerConfig);
+
+            peer.on('open', (id) => {
+                isRoomHub = false;
+                myPeerId = id;
+                statusDiv.textContent = `Connecting (${roomId})...`;
+                statusDiv.style.color = '#ff9800';
+
+                // Connect to the room hub to receive the full list of peers in the room
+                connectToMeshPeer(HUB_PEER_ID);
+            });
+
+            peer.on('error', (err) => {
+                console.error("Participant Peer Error:", err);
+                if (err.type === 'peer-unavailable') {
+                    // Hub may have just closed; retry claiming hub after a brief pause
+                    setTimeout(() => {
+                        if (!peer || peer.destroyed) {
+                            initPeer();
+                        }
+                    }, 800);
+                }
+            });
+
+            attachPeerListeners();
+        }
+
+        function attachPeerListeners() {
             peer.on('connection', (conn) => {
                 bindDataConnection(conn);
             });
 
             peer.on('call', (call) => {
-                console.log("Answering incoming call from:", call.peer);
+                console.log("Answering incoming media call from:", call.peer);
                 call.answer(outgoingStream);
                 bindMediaCall(call);
             });
         }
 
-        // Multi-user room discovery:
-        // Uses a deterministic room coordinator ID (`${roomId}-HUB`) when available to seed the peer list
-        // for unlimited concurrent users; if the hub leaves, any remaining peer can seamlessly claim it
-        // while all existing mesh connections remain active.
-        function joinRoomMesh() {
-            const hubId = `${roomId}-HUB`;
-            if (myPeerId === hubId) return;
-
-            statusDiv.textContent = 'Connecting...';
-            statusDiv.style.color = '#ff9800';
-
-            const hubConn = peer.connect(hubId, { reliable: true });
-            let hubOpened = false;
-
-            hubConn.on('open', () => {
-                hubOpened = true;
-                statusDiv.textContent = `Live (${roomId})`;
-                statusDiv.style.color = '#4caf50';
-                bindDataConnection(hubConn);
-            });
-
-            hubConn.on('error', () => {
-                if (!hubOpened) {
-                    tryClaimHub(hubId);
-                }
-            });
-
-            setTimeout(() => {
-                if (!hubOpened && (!dataConnections[hubId] || !dataConnections[hubId].open)) {
-                    tryClaimHub(hubId);
-                }
-            }, 1800);
-        }
-
-        function tryClaimHub(hubId) {
-            if (peer && !peer.destroyed && myPeerId !== hubId) {
-                // Keep current peer running; if we are the first in the room, we are live and ready for peers
-                statusDiv.textContent = `Live (${roomId})`;
-                statusDiv.style.color = '#4caf50';
-            }
-        }
-
         // --- MESH CONNECTION & INITIALIZATION SEQUENCE ---
-        // Rule 6: WebRTC media call is initiated ONLY AFTER conn.on('open') fires
+        // Rule 6: Initiate WebRTC media call ONLY AFTER conn.on('open') fires
         function connectToMeshPeer(targetPeerId) {
             if (!targetPeerId || targetPeerId === myPeerId) return;
             knownPeers.add(targetPeerId);
@@ -468,7 +468,7 @@
         function ensureMediaCall(targetPeerId) {
             if (!targetPeerId || targetPeerId === myPeerId) return;
             if (mediaCalls[targetPeerId]) return;
-            if (shouldInitiateTo(targetPeerId)) {
+            if (shouldInitiateCallTo(targetPeerId)) {
                 console.log("Initiating media call to:", targetPeerId);
                 const call = peer.call(targetPeerId, outgoingStream);
                 if (call) {
@@ -492,7 +492,7 @@
                 // 1. Send our name
                 conn.send({ type: 'intro', name: myName });
 
-                // 2. Share all known peers so full mesh connectivity forms for any number of users
+                // 2. Share all known room peers so every participant connects to every other participant
                 const roster = Array.from(knownPeers)
                     .filter(pid => pid !== remoteId && pid !== myPeerId)
                     .map(pid => ({
@@ -504,9 +504,9 @@
                     conn.send({ type: 'peer_list', peers: roster });
                 }
 
-                // Tell every other connected peer about this newly connected peer
+                // Notify all other connected peers about this peer so full mesh links form
                 Object.keys(dataConnections).forEach(pid => {
-                    if (pid !== remoteId && dataConnections[pid].open) {
+                    if (pid !== remoteId && dataConnections[pid] && dataConnections[pid].open) {
                         dataConnections[pid].send({
                             type: 'new_peer',
                             peerId: remoteId,
@@ -515,7 +515,7 @@
                     }
                 });
 
-                // 3. Initiate media call ONLY AFTER DataConnection is open
+                // 3. Initiate WebRTC media call ONLY AFTER DataConnection is open
                 ensureMediaCall(remoteId);
             });
 
@@ -565,13 +565,12 @@
             }
 
             if (data.type === 'chat') {
+                if (data.msgId && seenChatIds.has(data.msgId)) return;
+                if (data.msgId) seenChatIds.add(data.msgId);
                 addChatMessage(data.sender, data.message, '#00bcd4');
-                // Relay chat across mesh if needed while preventing duplicates
-                relayChatMessage(data, senderId);
+                broadcastToOpenPeers(data, senderId);
             }
         }
-
-        const seenChatIds = new Set();
 
         function broadcastToOpenPeers(payload, excludeId = null) {
             Object.entries(dataConnections).forEach(([pid, conn]) => {
@@ -581,11 +580,23 @@
             });
         }
 
-        function relayChatMessage(data, fromId) {
-            if (!data.msgId) return;
-            if (seenChatIds.has(data.msgId)) return;
-            seenChatIds.add(data.msgId);
-            broadcastToOpenPeers(data, fromId);
+        function attachRemoteAudio(peerId, stream) {
+            if (peerId === 'me' || peerId === myPeerId) return;
+            if (!stream || stream.getAudioTracks().length === 0) return;
+
+            let audioEl = remoteAudioElements[peerId];
+            if (!audioEl) {
+                audioEl = document.createElement('audio');
+                audioEl.autoplay = true;
+                audioEl.playsInline = true;
+                audioEl.style.display = 'none';
+                document.body.appendChild(audioEl);
+                remoteAudioElements[peerId] = audioEl;
+            }
+            if (audioEl.srcObject !== stream) {
+                audioEl.srcObject = stream;
+            }
+            audioEl.play().catch(() => {});
         }
 
         function bindMediaCall(call) {
@@ -596,7 +607,13 @@
                 console.log("Received remote stream from:", remoteId);
                 const label = remoteNames[remoteId] || `User-${remoteId.slice(0, 4)}`;
                 addVideoToGrid(remoteId, remoteStream, label, false);
+                attachRemoteAudio(remoteId, remoteStream);
                 updateRoomCount();
+
+                // Automatically show the newly joined peer on the main screen so users immediately see each other
+                if (activeSpeakerId === 'me') {
+                    promoteToMainScreen(remoteId);
+                }
             });
 
             call.on('close', () => {
@@ -618,6 +635,14 @@
                 try { mediaCalls[peerId].close(); } catch (e) {}
                 delete mediaCalls[peerId];
             }
+            if (remoteAudioElements[peerId]) {
+                try {
+                    remoteAudioElements[peerId].pause();
+                    remoteAudioElements[peerId].srcObject = null;
+                    remoteAudioElements[peerId].remove();
+                } catch (e) {}
+                delete remoteAudioElements[peerId];
+            }
             knownPeers.delete(peerId);
             delete peerStreams[peerId];
             delete remoteNames[peerId];
@@ -631,7 +656,8 @@
             updateRoomCount();
 
             if (activeSpeakerId === peerId) {
-                promoteToMainScreen('me');
+                const remainingIds = Object.keys(peerStreams).filter(id => id !== 'me' && id !== myPeerId);
+                promoteToMainScreen(remainingIds.length > 0 ? remainingIds[0] : 'me');
             }
         }
 
@@ -660,6 +686,7 @@
             video.playsInline = true;
             video.srcObject = stream;
 
+            // Dedicated <audio> elements handle remote sound so everyone is heard at once
             video.muted = true;
             if (isLocal) video.classList.add('mirrored');
 
@@ -698,7 +725,8 @@
             const displayName = isLocal ? myName : (remoteNames[id] || `User-${id.slice(0, 4)}`);
 
             mainVideo.srcObject = stream;
-            mainVideo.muted = isLocal;
+            // Always mute mainVideo element to prevent echo; remote audio plays cleanly via remoteAudioElements
+            mainVideo.muted = true;
             if (isLocal) {
                 mainVideo.classList.add('mirrored');
             } else {
@@ -718,17 +746,6 @@
                 activeWrapper.classList.add('active-speaker');
             }
         }
-
-        function syncRemoteAudioPlayback() {
-            Object.keys(peerStreams).forEach(id => {
-                if (id === 'me' || id === myPeerId) return;
-                const thumbVid = document.querySelector(`#video-wrapper-${id} video`);
-                if (thumbVid) {
-                    thumbVid.muted = (activeSpeakerId === id);
-                }
-            });
-        }
-        setInterval(syncRemoteAudioPlayback, 500);
 
         // --- REAL-TIME TEXT CHAT ---
         function sendMessage() {
@@ -837,6 +854,9 @@
                 if (audioContext) audioContext.close();
                 Object.values(dataConnections).forEach(conn => conn.close());
                 Object.values(mediaCalls).forEach(call => call.close());
+                Object.values(remoteAudioElements).forEach(el => {
+                    try { el.pause(); el.remove(); } catch (e) {}
+                });
                 if (peer) peer.destroy();
 
                 document.body.innerHTML = `
