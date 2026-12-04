@@ -15,37 +15,17 @@
         .header-right { display: flex; align-items: center; gap: 15px; }
         .status { font-weight: bold; color: #ff5252; font-size: 14px; }
         
-        /* Toggle Button */
-        #toggle-controls-btn {
-            background-color: #00bcd4;
-            color: #000;
-            border: none;
-            padding: 8px 15px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: bold;
-            font-size: 14px;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            transition: 0.3s;
-        }
+        #toggle-controls-btn { background-color: #00bcd4; color: #000; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 14px; transition: 0.3s; }
         #toggle-controls-btn:hover { background-color: #008ba3; }
 
         main { display: flex; flex: 1; padding: 15px; gap: 15px; overflow: hidden; position: relative; }
 
-        /* --- MAIN VIDEO AREA --- */
-        .video-area { 
-            flex: 1; 
-            display: flex; 
-            flex-direction: column;
-            gap: 10px;
-            overflow: hidden;
-        }
+        /* --- VIDEO LAYOUT --- */
+        .video-area { flex: 1; display: flex; flex-direction: column; gap: 15px; overflow: hidden; }
 
-        /* The large main screen */
+        /* Top: Main Screen (Active Speaker) */
         .main-screen-container {
-            flex: 3;
+            flex: 1;
             background-color: #000;
             border: 2px solid #333;
             border-radius: 8px;
@@ -58,14 +38,19 @@
 
         #main-video { width: 100%; height: 100%; object-fit: contain; display: none; }
         .no-signal { position: absolute; font-size: 20px; color: #444; font-weight: bold; letter-spacing: 2px; text-align: center; padding: 20px; }
+        
+        /* Reset button for host */
+        #reset-main-btn { position: absolute; top: 15px; right: 15px; background: #00bcd4; color: #000; border: none; padding: 8px 12px; border-radius: 5px; font-weight: bold; cursor: pointer; display: none; z-index: 10; }
+        #reset-main-btn:hover { background: #008ba3; }
 
-        /* The grid of all participants */
+        /* Bottom: Square Grid Row */
         .participants-grid { 
-            flex: 1; 
+            flex-shrink: 0;
+            height: 140px;
             display: flex; 
-            gap: 10px; 
+            gap: 15px; 
             overflow-x: auto; 
-            align-items: center;
+            align-items: flex-start;
             padding-bottom: 5px;
         }
         
@@ -73,23 +58,42 @@
         .participants-grid::-webkit-scrollbar-track { background: #1a1a1a; }
         .participants-grid::-webkit-scrollbar-thumb { background: #00bcd4; border-radius: 4px; }
 
+        /* Square Video Wrapper */
         .guest-video-wrapper { 
-            min-width: 160px; 
-            height: 120px; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+            flex-shrink: 0;
+        }
+        .guest-video-wrapper:hover { transform: scale(1.05); }
+        
+        .video-square { 
+            width: 110px; 
+            height: 110px; 
             background: #111; 
-            border: 2px solid #00bcd4; 
-            border-radius: 6px; 
+            border: 2px solid #333; 
+            border-radius: 8px; 
             overflow: hidden; 
             position: relative; 
-            box-shadow: 0 4px 10px rgba(0,0,0,0.5); 
-            display: flex; 
-            flex-direction: column; 
-            cursor: pointer;
-            transition: border-color 0.2s;
         }
-        .guest-video-wrapper:hover { border-color: #fff; }
-        .guest-video-wrapper video { flex: 1; width: 100%; object-fit: cover; transform: scaleX(-1); }
-        .guest-name { background: rgba(0,0,0,0.8); padding: 4px; font-size: 11px; color: #fff; text-align: center; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .guest-video-wrapper.active-speaker .video-square { border-color: #00bcd4; box-shadow: 0 0 10px rgba(0, 188, 212, 0.5); }
+        
+        .video-square video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+        
+        /* Name under the camera */
+        .guest-name { 
+            margin-top: 5px;
+            font-size: 12px; 
+            color: #ccc; 
+            text-align: center; 
+            font-weight: bold; 
+            max-width: 110px;
+            white-space: nowrap; 
+            overflow: hidden; 
+            text-overflow: ellipsis; 
+        }
 
         /* --- DASHBOARD & SCROLLING --- */
         .dashboard { 
@@ -109,19 +113,13 @@
         @media (max-width: 768px) {
             main { padding: 10px; flex-direction: column; }
             .dashboard {
-                position: absolute;
-                top: 10px;
-                right: 10px;
-                bottom: 10px;
-                width: 90%;
-                max-width: 350px;
-                z-index: 100;
-                box-shadow: -5px 0 15px rgba(0,0,0,0.8);
-                transform: translateX(120%);
+                position: absolute; top: 10px; right: 10px; bottom: 10px; width: 90%; max-width: 350px; z-index: 100; box-shadow: -5px 0 15px rgba(0,0,0,0.8); transform: translateX(120%);
             }
             .dashboard.active { transform: translateX(0); }
             .video-area { flex-direction: column; }
-            .participants-grid { flex: none; height: 130px; }
+            .participants-grid { height: 120px; }
+            .video-square { width: 90px; height: 90px; }
+            .guest-name { max-width: 90px; font-size: 11px; }
         }
 
         .dashboard-header { padding: 15px; border-bottom: 1px solid #333; flex-shrink: 0; }
@@ -180,19 +178,18 @@
     </header>
 
     <main>
-        <!-- Video Area -->
         <div class="video-area">
-            <!-- Main Stage -->
+            <!-- Top: Main Screen -->
             <div class="main-screen-container">
                 <video id="main-video" autoplay playsinline muted></video>
                 <div class="no-signal" id="no-signal">WAITING FOR CAMERA ACCESS...</div>
+                <button id="reset-main-btn" onclick="resetMainScreen()">↩ Reset to Host</button>
             </div>
             
-            <!-- Thumbnail Grid -->
+            <!-- Bottom: Square Grid -->
             <div class="participants-grid" id="participants-grid"></div>
         </div>
 
-        <!-- Dashboard -->
         <div class="dashboard" id="dashboard">
             <div class="dashboard-header">
                 <h2>Studio Controls</h2>
@@ -244,8 +241,9 @@
         
         let myName = "";
         const remoteNames = {}; 
-        const dataConnections = {}; // peerId -> connection
-        const mediaCalls = {}; // peerId -> call
+        const dataConnections = {}; 
+        const mediaCalls = {}; 
+        const peerStreams = {}; // Stores the latest stream for each peer to easily swap main screen
 
         const urlParams = new URLSearchParams(window.location.search);
         let roomId = urlParams.get('room');
@@ -282,6 +280,7 @@
         const inviteLinkInput = document.getElementById('invite-link');
         const chatWindow = document.getElementById('chat-window');
         const participantsGrid = document.getElementById('participants-grid');
+        const resetMainBtn = document.getElementById('reset-main-btn');
 
         // --- TOGGLE DASHBOARD ---
         function toggleDashboard() {
@@ -298,11 +297,8 @@
                 localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
                 setupAudioProcessing();
                 
-                // Show self on main screen initially
-                videoElement.srcObject = localStream;
-                videoElement.style.display = 'block';
-                videoElement.muted = true;
-                noSignal.style.display = 'none';
+                // 1. Show yourself immediately on your own main screen (muted)
+                setMainVideo(localStream, myName, true);
 
             } catch (err) {
                 console.error("Camera access denied", err);
@@ -334,9 +330,8 @@
                 statusDiv.textContent = `Live (Room: ${roomId})`;
                 statusDiv.style.color = '#4caf50';
                 
-                // 1. Add self to the grid immediately
+                // Add self to the bottom grid
                 addVideoToGrid('me', localStream, myName);
-                setMainVideo(localStream, myName);
 
                 if (!isHost) {
                     connectToHost();
@@ -351,7 +346,6 @@
                 }
             });
 
-            // Handle incoming calls
             peer.on('call', (call) => {
                 call.answer(processedStream);
                 mediaCalls[call.peer] = call;
@@ -368,7 +362,6 @@
                 });
             });
 
-            // Handle incoming data connections (Chat & Mesh Setup)
             peer.on('connection', (conn) => {
                 setupDataConnection(conn);
             });
@@ -381,26 +374,31 @@
             conn.on('open', () => {
                 conn.send({ type: 'name', name: myName });
 
-                // Call the host
                 const call = peer.call(roomId, processedStream);
                 mediaCalls[roomId] = call;
 
                 call.on('stream', (remoteStream) => {
                     const hostName = remoteNames[roomId] || "Host";
                     addVideoToGrid(roomId, remoteStream, hostName);
-                    statusDiv.textContent = `Connected`;
+                    // For guests, we wait to see if the host auto-promotes us, otherwise we stay on local view
                 });
                 
                 setupDataConnection(conn);
             });
         }
 
+        // --- DYNAMIC GRID MANAGEMENT ---
         function addVideoToGrid(id, stream, label) {
             if (document.getElementById(`video-wrapper-${id}`)) return;
+
+            peerStreams[id] = stream; // Store stream for easy switching
 
             const wrapper = document.createElement('div');
             wrapper.className = 'guest-video-wrapper';
             wrapper.id = `video-wrapper-${id}`;
+            
+            const square = document.createElement('div');
+            square.className = 'video-square';
             
             const video = document.createElement('video');
             video.autoplay = true;
@@ -408,18 +406,24 @@
             video.srcObject = stream;
             
             if (id === 'me' || id === myPeerId) {
-                video.muted = true; // Always mute local preview
+                video.muted = true; 
             }
+
+            square.appendChild(video);
 
             const nameTag = document.createElement('div');
             nameTag.className = 'guest-name';
             nameTag.textContent = label;
 
-            wrapper.appendChild(video);
+            wrapper.appendChild(square);
             wrapper.appendChild(nameTag);
             
-            // Clicking a thumbnail makes it the main screen
-            wrapper.onclick = () => setMainVideo(stream, label, video.muted);
+            // Click to promote to main screen
+            wrapper.onclick = () => {
+                const isMyStream = (id === 'me' || id === myPeerId);
+                setMainVideo(stream, label, isMyStream);
+                highlightActiveSpeaker(id);
+            };
             
             participantsGrid.appendChild(wrapper);
         }
@@ -427,9 +431,16 @@
         function removeVideoFromGrid(id) {
             const el = document.getElementById(`video-wrapper-${id}`);
             if (el) el.remove();
+            delete peerStreams[id];
         }
 
         function setMainVideo(stream, name, isMuted = false) {
+            if (!stream) {
+                videoElement.srcObject = null;
+                noSignal.style.display = 'block';
+                noSignal.textContent = "NO SIGNAL";
+                return;
+            }
             videoElement.srcObject = stream;
             videoElement.muted = isMuted;
             videoElement.style.display = 'block';
@@ -437,26 +448,32 @@
             statusDiv.textContent = `Watching: ${name}`;
         }
 
+        function highlightActiveSpeaker(id) {
+            document.querySelectorAll('.guest-video-wrapper').forEach(el => el.classList.remove('active-speaker'));
+            const activeWrapper = document.getElementById(`video-wrapper-${id}`);
+            if (activeWrapper) activeWrapper.classList.add('active-speaker');
+        }
+
+        // --- HOST CONTROLS ---
+        function resetMainScreen() {
+            if (isHost) {
+                setMainVideo(localStream, myName, true);
+                highlightActiveSpeaker('me');
+            }
+        }
+
         // --- MESH NETWORKING & CHAT ---
         function setupDataConnection(conn) {
             conn.on('open', () => {
                 dataConnections[conn.peer] = conn;
                 
-                // If we are the Host, we tell the new guest about everyone else in the room.
                 if (isHost) {
-                    // Send host name
                     conn.send({ type: 'name', name: myName });
-                    
-                    // Tell existing guests about the new guest
                     Object.keys(dataConnections).forEach(peerId => {
                         if (peerId !== conn.peer) {
-                            // Share names
                             dataConnections[peerId].send({ type: 'new_peer', peerId: conn.peer, name: remoteNames[conn.peer] || "Guest" });
                             conn.send({ type: 'new_peer', peerId: peerId, name: remoteNames[peerId] || "Guest" });
-                            
-                            // Trigger WebRTC calls between the new guest and existing guests
                             initiateCallToPeer(peerId);
-                            // The new guest will initiate a call back when they receive the 'new_peer' message
                         }
                     });
                 }
@@ -468,13 +485,10 @@
                     const nameTag = document.querySelector(`#video-wrapper-${conn.peer} .guest-name`);
                     if (nameTag) nameTag.textContent = data.name;
                 }
-                
                 if (data.type === 'new_peer') {
-                    // A new user joined, let's call them!
                     remoteNames[data.peerId] = data.name;
                     initiateCallToPeer(data.peerId);
                 }
-
                 if (data.type === 'chat') {
                     addChatMessage(data.sender, data.message, '#00bcd4');
                 }
@@ -486,9 +500,8 @@
             });
         }
 
-        // Connect directly to another guest (Mesh)
         function initiateCallToPeer(peerId) {
-            if (mediaCalls[peerId]) return; // Already calling
+            if (mediaCalls[peerId]) return; 
             
             const call = peer.call(peerId, processedStream);
             mediaCalls[peerId] = call;
@@ -527,7 +540,6 @@
             if (e.key === 'Enter') sendMessage();
         });
 
-        // --- CONTROLS & UI ---
         function endMeeting() {
             const confirmEnd = confirm(isHost ? "Are you sure you want to end the meeting for everyone?" : "Are you sure you want to leave the meeting?");
             
@@ -604,6 +616,7 @@
             }
             if (localStream) {
                 setMainVideo(localStream, myName, true);
+                highlightActiveSpeaker('me');
             }
         }
 
