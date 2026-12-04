@@ -77,8 +77,14 @@
             border-radius: 8px; 
             overflow: hidden; 
             position: relative; 
+            transition: border-color 0.3s, box-shadow 0.3s;
         }
-        .guest-video-wrapper.active-speaker .video-square { border-color: #00bcd4; box-shadow: 0 0 10px rgba(0, 188, 212, 0.5); }
+        
+        /* Highlight the active speaker */
+        .guest-video-wrapper.active-speaker .video-square { 
+            border-color: #00bcd4; 
+            box-shadow: 0 0 15px rgba(0, 188, 212, 0.6); 
+        }
         
         .video-square video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
         
@@ -94,6 +100,7 @@
             overflow: hidden; 
             text-overflow: ellipsis; 
         }
+        .guest-video-wrapper.active-speaker .guest-name { color: #00bcd4; }
 
         /* --- DASHBOARD & SCROLLING --- */
         .dashboard { 
@@ -183,7 +190,7 @@
             <div class="main-screen-container">
                 <video id="main-video" autoplay playsinline muted></video>
                 <div class="no-signal" id="no-signal">WAITING FOR CAMERA ACCESS...</div>
-                <button id="reset-main-btn" onclick="resetMainScreen()">↩ Reset to Host</button>
+                <button id="reset-main-btn" onclick="resetMainScreen()" style="display: block;">↩ Show Me (Host)</button>
             </div>
             
             <!-- Bottom: Square Grid -->
@@ -243,7 +250,7 @@
         const remoteNames = {}; 
         const dataConnections = {}; 
         const mediaCalls = {}; 
-        const peerStreams = {}; // Stores the latest stream for each peer to easily swap main screen
+        const peerStreams = {}; 
 
         const urlParams = new URLSearchParams(window.location.search);
         let roomId = urlParams.get('room');
@@ -280,9 +287,7 @@
         const inviteLinkInput = document.getElementById('invite-link');
         const chatWindow = document.getElementById('chat-window');
         const participantsGrid = document.getElementById('participants-grid');
-        const resetMainBtn = document.getElementById('reset-main-btn');
 
-        // --- TOGGLE DASHBOARD ---
         function toggleDashboard() {
             document.getElementById('dashboard').classList.toggle('active');
         }
@@ -299,6 +304,7 @@
                 
                 // 1. Show yourself immediately on your own main screen (muted)
                 setMainVideo(localStream, myName, true);
+                highlightActiveSpeaker('me');
 
             } catch (err) {
                 console.error("Camera access denied", err);
@@ -330,7 +336,6 @@
                 statusDiv.textContent = `Live (Room: ${roomId})`;
                 statusDiv.style.color = '#4caf50';
                 
-                // Add self to the bottom grid
                 addVideoToGrid('me', localStream, myName);
 
                 if (!isHost) {
@@ -353,6 +358,12 @@
                 call.on('stream', (remoteStream) => {
                     const guestName = remoteNames[call.peer] || `Guest ${call.peer.substring(0,4)}`;
                     addVideoToGrid(call.peer, remoteStream, guestName);
+                    
+                    // FIX: If we are the host, automatically show the new person on the big screen
+                    if (isHost) {
+                        setMainVideo(remoteStream, guestName, false);
+                        highlightActiveSpeaker(call.peer);
+                    }
                 });
 
                 call.on('close', () => {
@@ -380,7 +391,7 @@
                 call.on('stream', (remoteStream) => {
                     const hostName = remoteNames[roomId] || "Host";
                     addVideoToGrid(roomId, remoteStream, hostName);
-                    // For guests, we wait to see if the host auto-promotes us, otherwise we stay on local view
+                    // Guests don't auto-switch their main screen, they stay on themselves
                 });
                 
                 setupDataConnection(conn);
@@ -391,7 +402,7 @@
         function addVideoToGrid(id, stream, label) {
             if (document.getElementById(`video-wrapper-${id}`)) return;
 
-            peerStreams[id] = stream; // Store stream for easy switching
+            peerStreams[id] = stream; 
 
             const wrapper = document.createElement('div');
             wrapper.className = 'guest-video-wrapper';
@@ -418,7 +429,6 @@
             wrapper.appendChild(square);
             wrapper.appendChild(nameTag);
             
-            // Click to promote to main screen
             wrapper.onclick = () => {
                 const isMyStream = (id === 'me' || id === myPeerId);
                 setMainVideo(stream, label, isMyStream);
@@ -454,7 +464,6 @@
             if (activeWrapper) activeWrapper.classList.add('active-speaker');
         }
 
-        // --- HOST CONTROLS ---
         function resetMainScreen() {
             if (isHost) {
                 setMainVideo(localStream, myName, true);
