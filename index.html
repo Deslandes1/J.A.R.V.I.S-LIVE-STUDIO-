@@ -38,10 +38,6 @@
 
         #main-video { width: 100%; height: 100%; object-fit: contain; display: none; }
         .no-signal { position: absolute; font-size: 20px; color: #444; font-weight: bold; letter-spacing: 2px; text-align: center; padding: 20px; }
-        
-        /* Reset button for host */
-        #reset-main-btn { position: absolute; top: 15px; right: 15px; background: #00bcd4; color: #000; border: none; padding: 8px 12px; border-radius: 5px; font-weight: bold; cursor: pointer; display: none; z-index: 10; }
-        #reset-main-btn:hover { background: #008ba3; }
 
         /* Bottom: Square Grid Row */
         .participants-grid { 
@@ -190,7 +186,6 @@
             <div class="main-screen-container">
                 <video id="main-video" autoplay playsinline muted></video>
                 <div class="no-signal" id="no-signal">WAITING FOR CAMERA ACCESS...</div>
-                <button id="reset-main-btn" onclick="resetMainScreen()" style="display: block;">↩ Show Me (Host)</button>
             </div>
             
             <!-- Bottom: Square Grid -->
@@ -299,30 +294,36 @@
             inviteLinkInput.value = window.location.href;
 
             try {
+                // 1. Get raw camera and microphone
                 localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-                setupAudioProcessing();
                 
-                // 1. Show yourself immediately on your own main screen (muted)
+                // 2. Setup audio processing (fixes mic mute/volume issues)
+                setupAudioProcessing();
+
+                // 3. Show yourself immediately on your own main screen (muted to prevent echo)
                 setMainVideo(localStream, myName, true);
                 highlightActiveSpeaker('me');
 
             } catch (err) {
                 console.error("Camera access denied", err);
-                noSignal.textContent = "CAMERA ACCESS DENIED.";
+                noSignal.textContent = "CAMERA ACCESS DENIED. Please allow camera and mic.";
             }
 
             initPeer();
         }
 
         function setupAudioProcessing() {
+            // Create an audio context to control the microphone stream
             audioContext = new (window.AudioContext || window.webkitAudioContext)();
             const source = audioContext.createMediaStreamSource(localStream);
             gainNode = audioContext.createGain();
             const destination = audioContext.createMediaStreamDestination();
             
+            // Connect the mic to the gain node, then to the destination
             source.connect(gainNode);
             gainNode.connect(destination);
             
+            // Combine the original video track with the processed audio track
             const videoTrack = localStream.getVideoTracks()[0];
             const audioTrack = destination.stream.getAudioTracks()[0];
             processedStream = new MediaStream([videoTrack, audioTrack]);
@@ -336,6 +337,7 @@
                 statusDiv.textContent = `Live (Room: ${roomId})`;
                 statusDiv.style.color = '#4caf50';
                 
+                // Add self to the grid
                 addVideoToGrid('me', localStream, myName);
 
                 if (!isHost) {
@@ -351,6 +353,7 @@
                 }
             });
 
+            // Host receives calls here
             peer.on('call', (call) => {
                 call.answer(processedStream);
                 mediaCalls[call.peer] = call;
@@ -359,7 +362,7 @@
                     const guestName = remoteNames[call.peer] || `Guest ${call.peer.substring(0,4)}`;
                     addVideoToGrid(call.peer, remoteStream, guestName);
                     
-                    // FIX: If we are the host, automatically show the new person on the big screen
+                    // Auto-switch host view to the newly connected guest
                     if (isHost) {
                         setMainVideo(remoteStream, guestName, false);
                         highlightActiveSpeaker(call.peer);
@@ -383,15 +386,17 @@
             const conn = peer.connect(roomId);
             
             conn.on('open', () => {
+                // Send name first
                 conn.send({ type: 'name', name: myName });
 
+                // Call host with processed stream
                 const call = peer.call(roomId, processedStream);
                 mediaCalls[roomId] = call;
 
                 call.on('stream', (remoteStream) => {
                     const hostName = remoteNames[roomId] || "Host";
                     addVideoToGrid(roomId, remoteStream, hostName);
-                    // Guests don't auto-switch their main screen, they stay on themselves
+                    statusDiv.textContent = `Connected`;
                 });
                 
                 setupDataConnection(conn);
@@ -416,6 +421,7 @@
             video.playsInline = true;
             video.srcObject = stream;
             
+            // Mute local preview to prevent echo
             if (id === 'me' || id === myPeerId) {
                 video.muted = true; 
             }
@@ -429,6 +435,7 @@
             wrapper.appendChild(square);
             wrapper.appendChild(nameTag);
             
+            // Clicking a square moves it to the main screen
             wrapper.onclick = () => {
                 const isMyStream = (id === 'me' || id === myPeerId);
                 setMainVideo(stream, label, isMyStream);
@@ -464,18 +471,12 @@
             if (activeWrapper) activeWrapper.classList.add('active-speaker');
         }
 
-        function resetMainScreen() {
-            if (isHost) {
-                setMainVideo(localStream, myName, true);
-                highlightActiveSpeaker('me');
-            }
-        }
-
         // --- MESH NETWORKING & CHAT ---
         function setupDataConnection(conn) {
             conn.on('open', () => {
                 dataConnections[conn.peer] = conn;
                 
+                // If we are the host, inform the new guest about existing users
                 if (isHost) {
                     conn.send({ type: 'name', name: myName });
                     Object.keys(dataConnections).forEach(peerId => {
