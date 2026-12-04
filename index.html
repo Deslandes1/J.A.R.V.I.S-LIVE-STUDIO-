@@ -97,7 +97,7 @@
             
             <div class="scrollable-content">
                 <div class="control-group">
-                    <h3>Camera Selection (Broadcast)</h3>
+                    <h3>Camera Selection</h3>
                     <div class="camera-grid" id="camera-switcher-grid"></div>
                 </div>
                 <div class="control-group">
@@ -131,10 +131,8 @@
         let localStream = null;
         let myPeerId = null;
         
-        // Track all connections and calls
         const dataConnections = []; 
-        const mediaCalls = {}; // Stores { peerId: callObject }
-        const peerStreams = {}; // Stores { peerId: MediaStream } for UI management
+        const mediaCalls = {}; 
 
         const urlParams = new URLSearchParams(window.location.search);
         let roomId = urlParams.get('room');
@@ -176,16 +174,14 @@
             inviteLinkInput.value = window.location.href;
 
             try {
-                // Request camera and mic from the physical device
+                // Explicitly request audio and video
                 localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
                 
-                // Display local stream (mirrored) on the main screen initially
+                // Play local stream on the main screen
                 videoElement.srcObject = localStream;
                 videoElement.style.display = 'block';
+                videoElement.muted = true; // Always mute local playback to avoid feedback
                 noSignal.style.display = 'none';
-
-                // Show local video in the bottom right grid for yourself
-                addVideoToGrid(myPeerId || 'me', localStream, 'You (Local)');
 
             } catch (err) {
                 console.error("Camera access denied", err);
@@ -196,8 +192,7 @@
         }
 
         function initPeer() {
-            // Host uses the room ID as their Peer ID. 
-            // Guests generate a random ID, then call the Host.
+            // Generate a random ID for guests, use roomId for host
             peer = new Peer(isHost ? roomId : undefined, { debug: 2 });
 
             peer.on('open', (id) => {
@@ -205,11 +200,11 @@
                 statusDiv.textContent = `Status: Live (Room: ${roomId})`;
                 statusDiv.style.color = '#4caf50';
                 
-                // Update your local tag in the grid with your actual ID
-                const localTag = document.querySelector('#guest-grid video');
-                if (localTag) localTag.parentElement.querySelector('.guest-name').textContent = 'You';
+                // Add yourself to the local grid (muted)
+                addVideoToGrid('me', localStream, 'You');
 
                 if (!isHost) {
+                    // If we are a guest, connect to the host
                     connectToHost();
                 }
             });
@@ -222,15 +217,15 @@
                 }
             });
 
-            // --- HOST RECEIVES CALLS ---
+            // Handle incoming calls (Host receives this from Guests)
             peer.on('call', (call) => {
-                call.answer(localStream); // Answer with our local stream
+                call.answer(localStream); 
                 mediaCalls[call.peer] = call;
 
                 call.on('stream', (remoteStream) => {
-                    // If we are the host, show the guest in the grid
+                    // Show Guest on the Host's grid
                     if (isHost) {
-                        addVideoToGrid(call.peer, remoteStream, `User ${call.peer.substring(0,4)}`);
+                        addVideoToGrid(call.peer, remoteStream, `Guest ${call.peer.substring(0,4)}`);
                     }
                 });
 
@@ -247,39 +242,46 @@
 
         // --- GUEST CONNECTS TO HOST ---
         function connectToHost() {
-            statusDiv.textContent = `Status: Connecting...`;
+            statusDiv.textContent = `Status: Connecting to Host...`;
             
-            // 1. Setup Chat
+            // 1. Establish Data Connection (Chat)
             const conn = peer.connect(roomId);
-            setupDataConnection(conn);
+            
+            conn.on('open', () => {
+                // 2. Only AFTER data connection is open, send the video/audio call
+                const call = peer.call(roomId, localStream);
+                mediaCalls[roomId] = call;
 
-            // 2. Setup Video: Guest calls Host
-            const call = peer.call(roomId, localStream);
-            mediaCalls[roomId] = call;
-
-            call.on('stream', (remoteStream) => {
-                // Guest sees Host on the Main Screen
-                videoElement.srcObject = remoteStream;
-                videoElement.muted = false; // Unmute host's audio
-                videoElement.style.display = 'block';
-                noSignal.style.display = 'none';
-                statusDiv.textContent = `Status: Connected to Host`;
+                call.on('stream', (remoteStream) => {
+                    // Guest sees Host on the Main Screen
+                    videoElement.srcObject = remoteStream;
+                    videoElement.muted = false; // Unmute host
+                    videoElement.style.display = 'block';
+                    statusDiv.textContent = `Status: Connected to Host`;
+                });
+                
+                call.on('close', () => {
+                    videoElement.srcObject = localStream;
+                    videoElement.muted = true;
+                    statusDiv.textContent = `Status: Host Disconnected`;
+                });
+                
+                setupDataConnection(conn);
             });
             
-            call.on('close', () => {
-                videoElement.srcObject = localStream;
-                videoElement.muted = true;
-                statusDiv.textContent = `Status: Host Disconnected`;
+            conn.on('error', (err) => {
+                console.error("Connection failed:", err);
+                statusDiv.textContent = `Status: Connection Failed. Re-trying...`;
             });
         }
 
         // --- DYNAMIC GRID MANAGEMENT ---
-        function addVideoToGrid(peerId, stream, label) {
-            if (document.getElementById(`video-wrapper-${peerId}`)) return;
+        function addVideoToGrid(id, stream, label) {
+            if (document.getElementById(`video-wrapper-${id}`)) return;
 
             const wrapper = document.createElement('div');
             wrapper.className = 'guest-video-wrapper';
-            wrapper.id = `video-wrapper-${peerId}`;
+            wrapper.id = `video-wrapper-${id}`;
             
             const video = document.createElement('video');
             video.autoplay = true;
@@ -287,7 +289,7 @@
             video.srcObject = stream;
             
             // Mute your own video in the grid to prevent echo
-            if (peerId === myPeerId || peerId === 'me') {
+            if (id === 'me' || id === myPeerId) {
                 video.muted = true;
             }
 
@@ -300,8 +302,8 @@
             document.getElementById('guest-grid').appendChild(wrapper);
         }
 
-        function removeVideoFromGrid(peerId) {
-            const el = document.getElementById(`video-wrapper-${peerId}`);
+        function removeVideoFromGrid(id) {
+            const el = document.getElementById(`video-wrapper-${id}`);
             if (el) el.remove();
         }
 
@@ -373,7 +375,7 @@
             }
         }
 
-        // --- CAMERA CONTROLS (BROADCAST SELECTION) ---
+        // --- CAMERA CONTROLS ---
         function buildCameraSwitcher() {
             const grid = document.getElementById('camera-switcher-grid');
             cameraStates.forEach(cam => {
@@ -430,10 +432,7 @@
                 noSignal.textContent = "CAMERA OFFLINE";
                 return;
             }
-            
-            // In a real app, you would replace the video track in the WebRTC connection here.
-            // For this simulation, we ensure the local stream is showing on the main screen if you are the host.
-            if (isHost && localStream) {
+            if (localStream && isHost) {
                 videoElement.srcObject = localStream;
                 videoElement.style.display = 'block';
                 noSignal.style.display = 'none';
@@ -453,8 +452,12 @@
                 btn.textContent = '🎤 Mute';
             }
 
+            // Update the actual local microphone track
             if (localStream) {
-                localStream.getAudioTracks().forEach(track => track.enabled = !cam.isMuted);
+                const audioTracks = localStream.getAudioTracks();
+                audioTracks.forEach(track => {
+                    track.enabled = !cam.isMuted;
+                });
             }
         }
 
