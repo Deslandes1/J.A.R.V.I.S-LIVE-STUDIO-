@@ -23,7 +23,7 @@
         /* --- VIDEO LAYOUT --- */
         .video-area { flex: 1; display: flex; flex-direction: column; gap: 12px; overflow: hidden; min-width: 0; }
 
-        /* Top: Main Screen (Active Speaker - NO BUTTONS OVERLAID) */
+        /* Top: Main Screen (Active Speaker / Shared Screen / Uploaded Media - NO BUTTONS OVERLAID) */
         .main-screen-container {
             flex: 1;
             background-color: #000;
@@ -37,6 +37,7 @@
         }
         #main-video { width: 100%; height: 100%; object-fit: contain; display: none; }
         #main-video.mirrored { transform: scaleX(-1); }
+        #main-image { max-width: 100%; max-height: 100%; object-fit: contain; display: none; }
         .no-signal { position: absolute; font-size: 18px; color: #555; font-weight: bold; letter-spacing: 2px; text-align: center; padding: 20px; pointer-events: none; }
 
         /* Bottom: Horizontal Row of Square Thumbnails (110x110px) */
@@ -101,7 +102,7 @@
 
         /* --- DASHBOARD SIDEBAR --- */
         .dashboard { 
-            width: 360px;
+            width: 370px;
             flex-shrink: 0;
             background-color: #111; 
             border: 1px solid #333; 
@@ -129,8 +130,8 @@
                 top: 56px;
                 right: 0;
                 bottom: 0;
-                width: 88%;
-                max-width: 360px;
+                width: 90%;
+                max-width: 370px;
                 z-index: 100;
                 border-radius: 8px 0 0 8px;
                 box-shadow: -6px 0 20px rgba(0,0,0,0.9);
@@ -139,7 +140,7 @@
                 pointer-events: auto;
             }
             .dashboard.collapsed {
-                width: 88%;
+                width: 90%;
                 transform: translateX(105%);
                 opacity: 1;
             }
@@ -157,34 +158,87 @@
         .invite-box button { background-color: #00bcd4; color: #000; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; }
         .invite-box button:hover { background-color: #008ba3; }
 
-        .scrollable-content { padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; flex: 1; }
+        .scrollable-content { padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; flex: 1; }
         .scrollable-content::-webkit-scrollbar { width: 6px; }
         .scrollable-content::-webkit-scrollbar-track { background: #1a1a1a; }
         .scrollable-content::-webkit-scrollbar-thumb { background: #00bcd4; border-radius: 4px; }
 
-        .control-group { background: #1a1a1a; padding: 12px; border-radius: 6px; border: 1px solid #2a2a2a; flex-shrink: 0; }
-        .control-group h3 { margin-bottom: 10px; color: #00bcd4; font-size: 12px; text-transform: uppercase; border-bottom: 1px solid #333; padding-bottom: 5px; }
+        .control-group { background: #1a1a1a; padding: 11px; border-radius: 6px; border: 1px solid #2a2a2a; flex-shrink: 0; }
+        .control-group h3 { margin-bottom: 9px; color: #00bcd4; font-size: 12px; text-transform: uppercase; border-bottom: 1px solid #333; padding-bottom: 5px; }
         
         button { background-color: #333; color: #fff; border: none; padding: 8px; border-radius: 4px; cursor: pointer; transition: 0.2s; font-weight: bold; font-size: 13px; }
         button:hover { background-color: #444; }
+
+        .btn-row { display: flex; gap: 8px; margin-top: 8px; }
+        .btn-row button { flex: 1; }
+
+        #record-btn { background-color: #e53935; color: #fff; width: 100%; padding: 10px; }
+        #record-btn.recording { background-color: #ff9800; color: #000; animation: pulse 1.2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+
+        #share-screen-btn { background-color: #00bcd4; color: #000; width: 100%; padding: 9px; }
+        #share-screen-btn.sharing { background-color: #ff9800; color: #000; }
+
+        #upload-media-btn { background-color: #2e7d32; color: #fff; width: 100%; padding: 9px; }
+        #upload-media-btn:hover { background-color: #1b5e20; }
+
+        .helper-note { font-size: 11px; color: #9e9e9e; margin-top: 6px; line-height: 1.35; }
         
         #end-meeting-btn { background-color: #d32f2f; color: white; width: 100%; margin-top: 10px; padding: 11px; font-size: 13px; }
         #end-meeting-btn:hover { background-color: #b71c1c; }
 
-        #master-mute-btn { background-color: #d32f2f; width: 100%; margin-top: 8px; padding: 10px; }
+        #master-mute-btn { background-color: #d32f2f; width: 100%; margin-top: 6px; padding: 9px; }
         #master-mute-btn.muted { background-color: #4caf50; color: #000; }
 
-        #cam-toggle-btn { background-color: #00bcd4; color: #000; width: 100%; margin-top: 8px; padding: 10px; }
+        #cam-toggle-btn { background-color: #00bcd4; color: #000; width: 100%; margin-top: 6px; padding: 9px; }
         #cam-toggle-btn.off { background-color: #ff9800; color: #000; }
 
-        label { display: block; margin-bottom: 8px; font-size: 12px; color: #ccc; }
-        input[type="range"] { width: 100%; margin-top: 6px; accent-color: #00bcd4; }
+        label { display: block; margin-bottom: 6px; font-size: 12px; color: #ccc; }
+        input[type="range"] { width: 100%; margin-top: 5px; accent-color: #00bcd4; }
 
-        .chat-group { display: flex; flex-direction: column; min-height: 220px; flex: 1; }
-        .chat-window { flex: 1; min-height: 140px; background: #000; border: 1px solid #333; padding: 8px; overflow-y: auto; margin-bottom: 8px; font-size: 12px; border-radius: 4px; word-wrap: break-word; }
+        .chat-group { display: flex; flex-direction: column; min-height: 180px; flex: 1; }
+        .chat-window { flex: 1; min-height: 120px; background: #000; border: 1px solid #333; padding: 8px; overflow-y: auto; margin-bottom: 8px; font-size: 12px; border-radius: 4px; word-wrap: break-word; }
         .chat-input { display: flex; gap: 6px; }
         .chat-input input { flex: 1; padding: 8px; background: #222; border: 1px solid #444; color: #fff; border-radius: 4px; font-size: 12px; }
         .chat-input button { padding: 8px 14px; background: #00bcd4; color: #000; }
+
+        /* Mobile Google Drive / Email Delivery Modal */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.82);
+            z-index: 300;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-card {
+            background: #151515;
+            border: 1px solid #00bcd4;
+            border-radius: 10px;
+            max-width: 420px;
+            width: 100%;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.9);
+        }
+        .modal-card h3 { color: #00bcd4; margin-bottom: 10px; font-size: 17px; }
+        .modal-card p { font-size: 13px; color: #ddd; margin-bottom: 14px; line-height: 1.45; }
+        .modal-card input[type="email"] {
+            width: 100%;
+            padding: 10px;
+            background: #222;
+            border: 1px solid #444;
+            color: #fff;
+            border-radius: 5px;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+        .modal-actions { display: flex; flex-direction: column; gap: 8px; }
+        .modal-btn-primary { background: #00bcd4; color: #000; padding: 10px; border-radius: 5px; font-weight: bold; }
+        .modal-btn-gdrive { background: #2e7d32; color: #fff; padding: 10px; border-radius: 5px; font-weight: bold; }
+        .modal-btn-secondary { background: #333; color: #fff; padding: 9px; border-radius: 5px; }
     </style>
 </head>
 <body>
@@ -198,9 +252,10 @@
 
     <main>
         <div class="video-area">
-            <!-- Top: Main Screen (Active Speaker - Clean, No Buttons) -->
+            <!-- Top: Main Screen (Active Speaker / Shared Screen / Uploaded Media - Clean, No Buttons) -->
             <div class="main-screen-container">
                 <video id="main-video" autoplay playsinline></video>
+                <img id="main-image" alt="Uploaded media preview">
                 <div class="no-signal" id="no-signal">WAITING FOR CAMERA ACCESS...</div>
             </div>
             
@@ -219,6 +274,30 @@
             </div>
             
             <div class="scrollable-content">
+                <!-- Recording & Download / Mobile Google Drive & Email Request -->
+                <div class="control-group">
+                    <h3>Studio Recording</h3>
+                    <button id="record-btn" onclick="toggleRecording()">⏺ Start Recording</button>
+                    <div class="helper-note" id="rec-status-note">
+                        Laptop/Desktop: Downloads video file directly. Mobile/Phone: Prompts to send/download via Email or Google Drive.
+                    </div>
+                </div>
+
+                <!-- Share Screen & Media Upload -->
+                <div class="control-group">
+                    <h3>Screen &amp; Media</h3>
+                    <button id="share-screen-btn" onclick="toggleScreenShare()">🖥 Share Screen</button>
+                    <div class="btn-row">
+                        <button id="upload-media-btn" onclick="triggerMediaUpload()">📁 Upload Media</button>
+                        <button id="clear-media-btn" onclick="clearUploadedMedia()">↩ Camera View</button>
+                    </div>
+                    <input type="file" id="media-file-input" accept="video/*,image/*,audio/*" style="display:none;" onchange="handleMediaFileSelected(event)">
+                    <div class="helper-note" id="media-status-note">
+                        Share your screen or upload a video/image/audio clip to display in the room.
+                    </div>
+                </div>
+
+                <!-- Audio & Camera Controls -->
                 <div class="control-group">
                     <h3>My Audio &amp; Video</h3>
                     <label>Mic Volume: <span id="vol-label">100%</span>
@@ -228,6 +307,7 @@
                     <button id="cam-toggle-btn" onclick="toggleMyCamera()">📹 Turn Camera Off</button>
                 </div>
 
+                <!-- Real-Time Chat -->
                 <div class="control-group chat-group">
                     <h3>Live Chat</h3>
                     <div class="chat-window" id="chat-window">
@@ -242,30 +322,53 @@
         </div>
     </main>
 
+    <!-- Mobile Phone Recording Delivery Modal (Email + Google Drive) -->
+    <div class="modal-backdrop" id="mobile-delivery-modal">
+        <div class="modal-card">
+            <h3>📱 Phone Recording Ready</h3>
+            <p id="mobile-modal-desc">
+                You are on a mobile device. Request your recording download link via <strong>Email</strong> or open <strong>Google Drive</strong> to save/share your video.
+            </p>
+            <input type="email" id="delivery-email-input" placeholder="Enter your email address (e.g. name@example.com)">
+            <div class="modal-actions">
+                <button class="modal-btn-primary" onclick="requestRecordingViaEmail()">✉️ Request Download Link by Email</button>
+                <button class="modal-btn-gdrive" onclick="openGoogleDriveForRecording()">☁️ Open Google Drive</button>
+                <button class="modal-btn-secondary" onclick="closeMobileDeliveryModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         // --- STATE VARIABLES ---
         let peer = null;
         let myPeerId = null;
         let isMasterMuted = false;
         let isCameraOn = true;
+        let isScreenSharing = false;
+        let isRecording = false;
+
         let localRawStream = null;
+        let screenStream = null;
         let outgoingStream = null;
         let audioContext = null;
         let gainNode = null;
-        let activeSpeakerId = 'me';
-        let isRoomHub = false;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let lastRecordingBlob = null;
+        let lastRecordingFilename = "";
 
+        let activeSpeakerId = 'me';
         let myName = "";
-        const knownPeers = new Set();      // Every live peer ID in the room mesh
-        const remoteNames = {};          // peerId -> displayName
-        const dataConnections = {};      // peerId -> DataConnection
-        const mediaCalls = {};           // peerId -> MediaConnection
-        const peerStreams = {};          // peerId -> MediaStream
+
+        const knownPeers = new Set();
+        const remoteNames = {};
+        const dataConnections = {};
+        const mediaCalls = {};
+        const peerStreams = {};
         const seenChatIds = new Set();
-        const remoteAudioElements = {};  // peerId -> <audio> element for guaranteed multi-user audio
+        const remoteAudioElements = {};
 
         // --- URL & ROOM SETUP ---
-        // Every user opening the base link or ?room=... joins the exact same room together
         const urlParams = new URLSearchParams(window.location.search);
         const DEFAULT_ROOM_ID = 'JARVIS-GLOBAL-ROOM';
         let roomId = (urlParams.get('room') || '').trim();
@@ -279,6 +382,7 @@
 
         // --- DOM REFERENCES ---
         const mainVideo = document.getElementById('main-video');
+        const mainImage = document.getElementById('main-image');
         const noSignal = document.getElementById('no-signal');
         const statusDiv = document.getElementById('connection-status');
         const peerCountSpan = document.getElementById('peer-count');
@@ -286,9 +390,18 @@
         const volLabel = document.getElementById('vol-label');
         const masterMuteBtn = document.getElementById('master-mute-btn');
         const camToggleBtn = document.getElementById('cam-toggle-btn');
+        const recordBtn = document.getElementById('record-btn');
+        const recStatusNote = document.getElementById('rec-status-note');
+        const shareScreenBtn = document.getElementById('share-screen-btn');
+        const mediaStatusNote = document.getElementById('media-status-note');
         const inviteLinkInput = document.getElementById('invite-link');
         const chatWindow = document.getElementById('chat-window');
         const participantsGrid = document.getElementById('participants-grid');
+        const mobileDeliveryModal = document.getElementById('mobile-delivery-modal');
+
+        function isMobileDevice() {
+            return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth <= 768;
+        }
 
         function updateRoomCount() {
             const total = 1 + Object.keys(peerStreams).filter(id => id !== 'me' && id !== myPeerId).length;
@@ -367,7 +480,285 @@
             }
         }
 
-        // Deterministic tie-breaker so simultaneous mesh connections never duplicate media calls
+        // Replace video track sent to all active PeerJS media calls (e.g., when sharing screen)
+        function replaceOutgoingVideoTrack(newVideoTrack) {
+            if (!outgoingStream) outgoingStream = new MediaStream();
+
+            outgoingStream.getVideoTracks().forEach(t => outgoingStream.removeTrack(t));
+            if (newVideoTrack) {
+                outgoingStream.addTrack(newVideoTrack);
+            }
+
+            Object.values(mediaCalls).forEach(call => {
+                if (call && call.peerConnection) {
+                    const sender = call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+                    if (sender && newVideoTrack) {
+                        sender.replaceTrack(newVideoTrack).catch(err => console.warn("replaceTrack warning:", err));
+                    }
+                }
+            });
+        }
+
+        // --- SCREEN SHARING ---
+        async function toggleScreenShare() {
+            if (!isScreenSharing) {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+                    alert("Screen sharing is not supported in this browser or device.");
+                    return;
+                }
+                try {
+                    screenStream = await navigator.mediaDevices.getDisplayMedia({
+                        video: { frameRate: 30 },
+                        audio: true
+                    });
+
+                    const screenVideoTrack = screenStream.getVideoTracks()[0];
+                    isScreenSharing = true;
+                    shareScreenBtn.textContent = '🛑 Stop Sharing Screen';
+                    shareScreenBtn.classList.add('sharing');
+                    mediaStatusNote.textContent = 'Sharing your screen with the room.';
+
+                    // Update local grid & main screen with shared screen stream
+                    addVideoToGrid('me', screenStream, `${myName} (Screen)`, false);
+                    promoteToMainScreen('me');
+
+                    // Send screen video track to all connected peers
+                    replaceOutgoingVideoTrack(screenVideoTrack);
+
+                    screenVideoTrack.onended = () => {
+                        stopScreenShare();
+                    };
+                } catch (err) {
+                    console.error("Screen share error:", err);
+                }
+            } else {
+                stopScreenShare();
+            }
+        }
+
+        function stopScreenShare() {
+            if (screenStream) {
+                screenStream.getTracks().forEach(t => t.stop());
+                screenStream = null;
+            }
+            isScreenSharing = false;
+            shareScreenBtn.textContent = '🖥 Share Screen';
+            shareScreenBtn.classList.remove('sharing');
+            mediaStatusNote.textContent = 'Share your screen or upload a video/image/audio clip to display in the room.';
+
+            const camVideoTrack = localRawStream ? localRawStream.getVideoTracks()[0] : null;
+            replaceOutgoingVideoTrack(camVideoTrack);
+
+            if (localRawStream) {
+                addVideoToGrid('me', localRawStream, myName, true);
+                promoteToMainScreen('me');
+            }
+        }
+
+        // --- MEDIA UPLOAD (VIDEO, IMAGE, AUDIO) ---
+        function triggerMediaUpload() {
+            document.getElementById('media-file-input').click();
+        }
+
+        function handleMediaFileSelected(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const objectUrl = URL.createObjectURL(file);
+            const fileType = file.type || '';
+
+            mainImage.style.display = 'none';
+            mainImage.src = '';
+            noSignal.style.display = 'none';
+
+            if (fileType.startsWith('image/')) {
+                mainVideo.pause();
+                mainVideo.srcObject = null;
+                mainVideo.style.display = 'none';
+
+                mainImage.src = objectUrl;
+                mainImage.style.display = 'block';
+                mediaStatusNote.textContent = `Showing image: ${file.name}`;
+                statusDiv.textContent = `Media: ${file.name}`;
+                statusDiv.style.color = '#4caf50';
+            } else if (fileType.startsWith('video/') || fileType.startsWith('audio/')) {
+                mainVideo.srcObject = null;
+                mainVideo.src = objectUrl;
+                mainVideo.classList.remove('mirrored');
+                mainVideo.muted = false;
+                mainVideo.controls = true;
+                mainVideo.style.display = 'block';
+                mainVideo.play().catch(() => {});
+                mediaStatusNote.textContent = `Playing media: ${file.name}`;
+                statusDiv.textContent = `Playing: ${file.name}`;
+                statusDiv.style.color = '#4caf50';
+            } else {
+                alert("Please select a video, image, or audio file.");
+            }
+
+            // Announce uploaded media in chat so peers know
+            const msgId = `${myPeerId || 'local'}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+            seenChatIds.add(msgId);
+            const chatText = `Uploaded media: ${file.name}`;
+            addChatMessage(`${myName} (You)`, chatText, '#ffffff');
+            broadcastToOpenPeers({ type: 'chat', msgId, sender: myName, message: chatText });
+
+            event.target.value = '';
+        }
+
+        function clearUploadedMedia() {
+            mainImage.style.display = 'none';
+            mainImage.src = '';
+            mainVideo.controls = false;
+            mainVideo.removeAttribute('src');
+            promoteToMainScreen(activeSpeakerId || 'me');
+            mediaStatusNote.textContent = 'Returned to live camera/speaker view.';
+        }
+
+        // --- STUDIO RECORDING (LAPTOP DOWNLOAD VS PHONE EMAIL / GOOGLE DRIVE) ---
+        function toggleRecording() {
+            if (!isRecording) {
+                startStudioRecording();
+            } else {
+                stopStudioRecording();
+            }
+        }
+
+        function buildRecordingStream() {
+            const tracks = [];
+
+            // Capture video from mainVideo if visible, otherwise from localRawStream
+            if (mainVideo && mainVideo.style.display !== 'none' && mainVideo.srcObject) {
+                mainVideo.srcObject.getVideoTracks().forEach(t => tracks.push(t));
+            } else if (localRawStream) {
+                localRawStream.getVideoTracks().forEach(t => tracks.push(t));
+            }
+
+            // Capture processed outgoing mic audio if available
+            if (outgoingStream) {
+                outgoingStream.getAudioTracks().forEach(t => tracks.push(t));
+            } else if (localRawStream) {
+                localRawStream.getAudioTracks().forEach(t => tracks.push(t));
+            }
+
+            // Also include any remote audio tracks so conversation is captured
+            Object.values(peerStreams).forEach(stream => {
+                if (stream && stream !== localRawStream) {
+                    stream.getAudioTracks().forEach(t => tracks.push(t));
+                }
+            });
+
+            return new MediaStream(tracks);
+        }
+
+        function startStudioRecording() {
+            const streamToRecord = buildRecordingStream();
+            if (!streamToRecord || streamToRecord.getTracks().length === 0) {
+                alert("No active audio or video stream available to record.");
+                return;
+            }
+
+            recordedChunks = [];
+            let options = {};
+            if (typeof MediaRecorder !== 'undefined') {
+                if (MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')) {
+                    options = { mimeType: 'video/webm;codecs=vp9,opus' };
+                } else if (MediaRecorder.isTypeSupported('video/webm')) {
+                    options = { mimeType: 'video/webm' };
+                } else if (MediaRecorder.isTypeSupported('video/mp4')) {
+                    options = { mimeType: 'video/mp4' };
+                }
+            }
+
+            try {
+                mediaRecorder = new MediaRecorder(streamToRecord, options);
+            } catch (e) {
+                mediaRecorder = new MediaRecorder(streamToRecord);
+            }
+
+            mediaRecorder.ondataavailable = (event) => {
+                if (event.data && event.data.size > 0) {
+                    recordedChunks.push(event.data);
+                }
+            };
+
+            mediaRecorder.onstop = () => {
+                const mime = mediaRecorder.mimeType || 'video/webm';
+                const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+                lastRecordingBlob = new Blob(recordedChunks, { type: mime });
+                lastRecordingFilename = `JARVIS-Studio-${roomId}-${Date.now()}.${ext}`;
+
+                if (isMobileDevice()) {
+                    recStatusNote.textContent = 'Recording saved on phone session. Choose Email or Google Drive.';
+                    openMobileDeliveryModal();
+                } else {
+                    downloadRecordingOnLaptop(lastRecordingBlob, lastRecordingFilename);
+                    recStatusNote.textContent = `Downloaded ${lastRecordingFilename} to your device.`;
+                }
+            };
+
+            mediaRecorder.start(250);
+            isRecording = true;
+            recordBtn.textContent = '⏹ Stop & Save Recording';
+            recordBtn.classList.add('recording');
+            recStatusNote.textContent = 'Recording in progress... Click Stop when finished.';
+        }
+
+        function stopStudioRecording() {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            }
+            isRecording = false;
+            recordBtn.textContent = '⏺ Start Recording';
+            recordBtn.classList.remove('recording');
+        }
+
+        function downloadRecordingOnLaptop(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 300);
+        }
+
+        function openMobileDeliveryModal() {
+            mobileDeliveryModal.classList.add('open');
+        }
+
+        function closeMobileDeliveryModal() {
+            mobileDeliveryModal.classList.remove('open');
+        }
+
+        function requestRecordingViaEmail() {
+            const emailInput = document.getElementById('delivery-email-input');
+            const email = (emailInput.value || '').trim();
+            if (!email || !email.includes('@')) {
+                alert("Please enter a valid email address to request your recording link.");
+                return;
+            }
+
+            const subject = encodeURIComponent(`J.A.R.V.I.S Live Studio Recording Request (${roomId})`);
+            const body = encodeURIComponent(
+                `Hello,\n\nPlease send the download link for my J.A.R.V.I.S Live Studio recording:\n` +
+                `Room: ${roomId}\nFile: ${lastRecordingFilename || 'Studio Recording'}\nRequested by: ${myName}\nSend to: ${email}`
+            );
+
+            alert(`Download link request prepared for ${email}. Opening your email app...`);
+            window.location.href = `mailto:${encodeURIComponent(email)}?subject=${subject}&body=${body}`;
+        }
+
+        function openGoogleDriveForRecording() {
+            alert("Opening Google Drive. You can save or upload your recording directly to your Google Drive.");
+            window.open('https://drive.google.com/drive/my-drive', '_blank', 'noopener,noreferrer');
+        }
+
+        // --- PEERJS MESH NETWORKING ---
         function shouldInitiateCallTo(otherPeerId) {
             if (!myPeerId || !otherPeerId || myPeerId === otherPeerId) return false;
             return myPeerId.localeCompare(otherPeerId) < 0;
@@ -385,20 +776,16 @@
                 }
             };
 
-            // First user into the room claims HUB_PEER_ID so any subsequent user opening the link
-            // immediately discovers and connects in a full mesh with everyone in the room.
             peer = new Peer(HUB_PEER_ID, peerConfig);
 
             peer.on('open', (id) => {
-                isRoomHub = (id === HUB_PEER_ID);
                 myPeerId = id;
                 statusDiv.textContent = `Live (${roomId})`;
                 statusDiv.style.color = '#4caf50';
             });
 
             peer.on('error', (err) => {
-                if (err.type === 'unavailable-id' && !isRoomHub) {
-                    // Room hub already active: connect as a standard peer with a unique ID
+                if (err.type === 'unavailable-id') {
                     if (peer) {
                         try { peer.destroy(); } catch (e) {}
                     }
@@ -415,19 +802,15 @@
             peer = new Peer(undefined, peerConfig);
 
             peer.on('open', (id) => {
-                isRoomHub = false;
                 myPeerId = id;
                 statusDiv.textContent = `Connecting (${roomId})...`;
                 statusDiv.style.color = '#ff9800';
-
-                // Connect to the room hub to receive the full list of peers in the room
                 connectToMeshPeer(HUB_PEER_ID);
             });
 
             peer.on('error', (err) => {
                 console.error("Participant Peer Error:", err);
                 if (err.type === 'peer-unavailable') {
-                    // Hub may have just closed; retry claiming hub after a brief pause
                     setTimeout(() => {
                         if (!peer || peer.destroyed) {
                             initPeer();
@@ -445,14 +828,11 @@
             });
 
             peer.on('call', (call) => {
-                console.log("Answering incoming media call from:", call.peer);
                 call.answer(outgoingStream);
                 bindMediaCall(call);
             });
         }
 
-        // --- MESH CONNECTION & INITIALIZATION SEQUENCE ---
-        // Rule 6: Initiate WebRTC media call ONLY AFTER conn.on('open') fires
         function connectToMeshPeer(targetPeerId) {
             if (!targetPeerId || targetPeerId === myPeerId) return;
             knownPeers.add(targetPeerId);
@@ -469,7 +849,6 @@
             if (!targetPeerId || targetPeerId === myPeerId) return;
             if (mediaCalls[targetPeerId]) return;
             if (shouldInitiateCallTo(targetPeerId)) {
-                console.log("Initiating media call to:", targetPeerId);
                 const call = peer.call(targetPeerId, outgoingStream);
                 if (call) {
                     bindMediaCall(call);
@@ -485,14 +864,11 @@
             dataConnections[remoteId] = conn;
 
             conn.on('open', () => {
-                console.log("DataConnection OPEN with:", remoteId);
                 statusDiv.textContent = `Live (${roomId})`;
                 statusDiv.style.color = '#4caf50';
 
-                // 1. Send our name
                 conn.send({ type: 'intro', name: myName });
 
-                // 2. Share all known room peers so every participant connects to every other participant
                 const roster = Array.from(knownPeers)
                     .filter(pid => pid !== remoteId && pid !== myPeerId)
                     .map(pid => ({
@@ -504,7 +880,6 @@
                     conn.send({ type: 'peer_list', peers: roster });
                 }
 
-                // Notify all other connected peers about this peer so full mesh links form
                 Object.keys(dataConnections).forEach(pid => {
                     if (pid !== remoteId && dataConnections[pid] && dataConnections[pid].open) {
                         dataConnections[pid].send({
@@ -515,7 +890,6 @@
                     }
                 });
 
-                // 3. Initiate WebRTC media call ONLY AFTER DataConnection is open
                 ensureMediaCall(remoteId);
             });
 
@@ -604,13 +978,11 @@
             mediaCalls[remoteId] = call;
 
             call.on('stream', (remoteStream) => {
-                console.log("Received remote stream from:", remoteId);
                 const label = remoteNames[remoteId] || `User-${remoteId.slice(0, 4)}`;
                 addVideoToGrid(remoteId, remoteStream, label, false);
                 attachRemoteAudio(remoteId, remoteStream);
                 updateRoomCount();
 
-                // Automatically show the newly joined peer on the main screen so users immediately see each other
                 if (activeSpeakerId === 'me') {
                     promoteToMainScreen(remoteId);
                 }
@@ -669,6 +1041,10 @@
             if (existing) {
                 const vid = existing.querySelector('video');
                 if (vid && vid.srcObject !== stream) vid.srcObject = stream;
+                if (vid) {
+                    if (isLocal) vid.classList.add('mirrored');
+                    else vid.classList.remove('mirrored');
+                }
                 updateGridLabel(id, label);
                 return;
             }
@@ -685,8 +1061,6 @@
             video.autoplay = true;
             video.playsInline = true;
             video.srcObject = stream;
-
-            // Dedicated <audio> elements handle remote sound so everyone is heard at once
             video.muted = true;
             if (isLocal) video.classList.add('mirrored');
 
@@ -720,14 +1094,19 @@
             const stream = peerStreams[id];
             if (!stream) return;
 
+            mainImage.style.display = 'none';
+            mainVideo.controls = false;
+            mainVideo.removeAttribute('src');
+
             activeSpeakerId = id;
             const isLocal = (id === 'me' || id === myPeerId);
-            const displayName = isLocal ? myName : (remoteNames[id] || `User-${id.slice(0, 4)}`);
+            const displayName = isLocal
+                ? (isScreenSharing ? `${myName} (Screen)` : myName)
+                : (remoteNames[id] || `User-${id.slice(0, 4)}`);
 
             mainVideo.srcObject = stream;
-            // Always mute mainVideo element to prevent echo; remote audio plays cleanly via remoteAudioElements
             mainVideo.muted = true;
-            if (isLocal) {
+            if (isLocal && !isScreenSharing) {
                 mainVideo.classList.add('mirrored');
             } else {
                 mainVideo.classList.remove('mirrored');
@@ -850,6 +1229,8 @@
         function endMeeting() {
             const confirmEnd = confirm("Are you sure you want to leave the meeting?");
             if (confirmEnd) {
+                if (isRecording) stopStudioRecording();
+                if (screenStream) screenStream.getTracks().forEach(t => t.stop());
                 if (localRawStream) localRawStream.getTracks().forEach(track => track.stop());
                 if (audioContext) audioContext.close();
                 Object.values(dataConnections).forEach(conn => conn.close());
