@@ -102,7 +102,7 @@
                 </div>
                 <div class="control-group">
                     <h3>My Audio</h3>
-                    <label>Volume: <input type="range" id="master-volume-slider" min="0" max="1" step="0.1" value="1"></label>
+                    <label>Mic Volume (Sent to Others): <input type="range" id="master-volume-slider" min="0" max="1" step="0.1" value="1"></label>
                     <button id="master-mute-btn" onclick="toggleMasterMute()">🔊 Mute My Mic</button>
                 </div>
                 <div class="control-group">
@@ -129,7 +129,10 @@
         let activeCamera = 1; 
         let isMasterMuted = false;
         let localStream = null;
+        let processedStream = null; // Stream with adjusted volume
         let myPeerId = null;
+        let audioContext = null;
+        let gainNode = null;
         
         const dataConnections = []; 
         const mediaCalls = {}; 
@@ -174,10 +177,13 @@
             inviteLinkInput.value = window.location.href;
 
             try {
-                // Explicitly request audio and video
+                // 1. Get raw camera and microphone
                 localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
                 
-                // Play local stream on the main screen
+                // 2. Setup Web Audio API to control microphone volume going OUT to others
+                setupAudioProcessing();
+
+                // 3. Play local stream on the main screen
                 videoElement.srcObject = localStream;
                 videoElement.style.display = 'block';
                 videoElement.muted = true; // Always mute local playback to avoid feedback
@@ -191,8 +197,30 @@
             initPeer();
         }
 
+        function setupAudioProcessing() {
+            // Create an audio context
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            
+            // Create a source from the local stream's audio
+            const source = audioContext.createMediaStreamSource(localStream);
+            
+            // Create a gain node (volume control)
+            gainNode = audioContext.createGain();
+            
+            // Create a destination stream to send to WebRTC
+            const destination = audioContext.createMediaStreamDestination();
+            
+            // Connect source -> gain -> destination
+            source.connect(gainNode);
+            gainNode.connect(destination);
+            
+            // Create a new stream that uses the processed audio and the original video
+            const videoTrack = localStream.getVideoTracks()[0];
+            const audioTrack = destination.stream.getAudioTracks()[0];
+            processedStream = new MediaStream([videoTrack, audioTrack]);
+        }
+
         function initPeer() {
-            // Generate a random ID for guests, use roomId for host
             peer = new Peer(isHost ? roomId : undefined, { debug: 2 });
 
             peer.on('open', (id) => {
@@ -200,11 +228,9 @@
                 statusDiv.textContent = `Status: Live (Room: ${roomId})`;
                 statusDiv.style.color = '#4caf50';
                 
-                // Add yourself to the local grid (muted)
                 addVideoToGrid('me', localStream, 'You');
 
                 if (!isHost) {
-                    // If we are a guest, connect to the host
                     connectToHost();
                 }
             });
@@ -217,13 +243,11 @@
                 }
             });
 
-            // Handle incoming calls (Host receives this from Guests)
             peer.on('call', (call) => {
-                call.answer(localStream); 
+                call.answer(processedStream); // Answer with the volume-adjusted stream
                 mediaCalls[call.peer] = call;
 
                 call.on('stream', (remoteStream) => {
-                    // Show Guest on the Host's grid
                     if (isHost) {
                         addVideoToGrid(call.peer, remoteStream, `Guest ${call.peer.substring(0,4)}`);
                     }
@@ -244,16 +268,14 @@
         function connectToHost() {
             statusDiv.textContent = `Status: Connecting to Host...`;
             
-            // 1. Establish Data Connection (Chat)
             const conn = peer.connect(roomId);
             
             conn.on('open', () => {
-                // 2. Only AFTER data connection is open, send the video/audio call
-                const call = peer.call(roomId, localStream);
+                // Send the processed stream
+                const call = peer.call(roomId, processedStream);
                 mediaCalls[roomId] = call;
 
                 call.on('stream', (remoteStream) => {
-                    // Guest sees Host on the Main Screen
                     videoElement.srcObject = remoteStream;
                     videoElement.muted = false; // Unmute host
                     videoElement.style.display = 'block';
@@ -288,7 +310,6 @@
             video.playsInline = true;
             video.srcObject = stream;
             
-            // Mute your own video in the grid to prevent echo
             if (id === 'me' || id === myPeerId) {
                 video.muted = true;
             }
@@ -361,6 +382,7 @@
             
             if (confirmEnd) {
                 if (localStream) localStream.getTracks().forEach(track => track.stop());
+                if (audioContext) audioContext.close();
                 dataConnections.forEach(conn => conn.close());
                 Object.values(mediaCalls).forEach(call => call.close());
                 if (peer) peer.destroy();
@@ -452,7 +474,7 @@
                 btn.textContent = '🎤 Mute';
             }
 
-            // Update the actual local microphone track
+            // Mute the actual microphone track
             if (localStream) {
                 const audioTracks = localStream.getAudioTracks();
                 audioTracks.forEach(track => {
@@ -485,11 +507,21 @@
         }
 
         // --- UTILITIES ---
+        masterVolumeSlider.addEventListener('input', (e) => {
+            // This now changes the volume of the audio SENT to other users
+            if (gainNode) {
+                gainNode.gain.value = e.target.value;
+            }
+        });
+
         function toggleMasterMute() {
             isMasterMuted = !isMasterMuted;
-            if (localStream) {
-                localStream.getAudioTracks().forEach(track => track.enabled = !isMasterMuted);
+            
+            if (gainNode) {
+                // Mute by setting gain to 0, unmute to current slider value
+                gainNode.gain.value = isMasterMuted ? 0 : masterVolumeSlider.value;
             }
+            
             if (isMasterMuted) {
                 masterMuteBtn.textContent = '🔇 Unmute My Mic';
                 masterMuteBtn.classList.add('muted');
@@ -498,10 +530,6 @@
                 masterMuteBtn.classList.remove('muted');
             }
         }
-
-        masterVolumeSlider.addEventListener('input', (e) => {
-            videoElement.volume = e.target.value;
-        });
 
         function copyInviteLink() {
             inviteLinkInput.select();
