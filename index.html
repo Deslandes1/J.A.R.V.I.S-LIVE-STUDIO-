@@ -2,28 +2,28 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>J.A.R.V.I.S LIVE STUDIO</title>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: #0a0a0a; color: #e0e0e0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        body { background-color: #0a0a0a; color: #e0e0e0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
         
-        header { background-color: #111; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #00bcd4; flex-shrink: 0; z-index: 20; }
+        header { background-color: #111; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #00bcd4; flex-shrink: 0; z-index: 30; }
         header h1 { color: #00bcd4; font-size: 18px; letter-spacing: 1px; text-transform: uppercase; }
         
-        .header-right { display: flex; align-items: center; gap: 15px; }
-        .status { font-weight: bold; color: #ff5252; font-size: 14px; }
+        .header-right { display: flex; align-items: center; gap: 12px; }
+        .status { font-weight: bold; color: #ff5252; font-size: 13px; }
         
-        #toggle-controls-btn { background-color: #00bcd4; color: #000; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 14px; transition: 0.3s; }
+        #toggle-controls-btn { background-color: #00bcd4; color: #000; border: none; padding: 8px 14px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 14px; transition: 0.2s; }
         #toggle-controls-btn:hover { background-color: #008ba3; }
 
         main { display: flex; flex: 1; padding: 15px; gap: 15px; overflow: hidden; position: relative; }
 
         /* --- VIDEO LAYOUT --- */
-        .video-area { flex: 1; display: flex; flex-direction: column; gap: 15px; overflow: hidden; }
+        .video-area { flex: 1; display: flex; flex-direction: column; gap: 12px; overflow: hidden; min-width: 0; }
 
-        /* Top: Main Screen (Active Speaker) */
+        /* Top: Main Screen (Active Speaker - NO BUTTONS OVERLAID) */
         .main-screen-container {
             flex: 1;
             background-color: #000;
@@ -35,26 +35,27 @@
             align-items: center;
             overflow: hidden;
         }
-
         #main-video { width: 100%; height: 100%; object-fit: contain; display: none; }
-        .no-signal { position: absolute; font-size: 20px; color: #444; font-weight: bold; letter-spacing: 2px; text-align: center; padding: 20px; }
+        #main-video.mirrored { transform: scaleX(-1); }
+        .no-signal { position: absolute; font-size: 18px; color: #555; font-weight: bold; letter-spacing: 2px; text-align: center; padding: 20px; pointer-events: none; }
 
-        /* Bottom: Square Grid Row */
+        /* Bottom: Horizontal Row of Square Thumbnails (110x110px) */
         .participants-grid { 
             flex-shrink: 0;
-            height: 140px;
+            height: 142px;
             display: flex; 
-            gap: 15px; 
+            flex-direction: row;
+            gap: 14px; 
             overflow-x: auto; 
+            overflow-y: hidden;
             align-items: flex-start;
-            padding-bottom: 5px;
+            padding: 4px 2px;
         }
         
         .participants-grid::-webkit-scrollbar { height: 6px; }
         .participants-grid::-webkit-scrollbar-track { background: #1a1a1a; }
         .participants-grid::-webkit-scrollbar-thumb { background: #00bcd4; border-radius: 4px; }
 
-        /* Square Video Wrapper */
         .guest-video-wrapper { 
             display: flex;
             flex-direction: column;
@@ -62,47 +63,46 @@
             cursor: pointer;
             transition: transform 0.2s;
             flex-shrink: 0;
+            width: 110px;
         }
-        .guest-video-wrapper:hover { transform: scale(1.05); }
+        .guest-video-wrapper:hover { transform: translateY(-2px); }
         
         .video-square { 
             width: 110px; 
             height: 110px; 
-            background: #111; 
+            background: #141414; 
             border: 2px solid #333; 
             border-radius: 8px; 
             overflow: hidden; 
             position: relative; 
-            transition: border-color 0.3s, box-shadow 0.3s;
+            transition: border-color 0.25s, box-shadow 0.25s;
         }
         
-        /* Highlight the active speaker */
         .guest-video-wrapper.active-speaker .video-square { 
             border-color: #00bcd4; 
-            box-shadow: 0 0 15px rgba(0, 188, 212, 0.6); 
+            box-shadow: 0 0 14px rgba(0, 188, 212, 0.65); 
         }
         
-        .video-square video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+        .video-square video { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .video-square video.mirrored { transform: scaleX(-1); }
         
-        /* Name under the camera */
         .guest-name { 
             margin-top: 5px;
             font-size: 12px; 
             color: #ccc; 
             text-align: center; 
             font-weight: bold; 
-            max-width: 110px;
+            width: 110px;
             white-space: nowrap; 
             overflow: hidden; 
             text-overflow: ellipsis; 
         }
         .guest-video-wrapper.active-speaker .guest-name { color: #00bcd4; }
 
-        /* --- DASHBOARD & SCROLLING --- */
+        /* --- DASHBOARD SIDEBAR --- */
         .dashboard { 
-            flex: 1; 
-            min-width: 340px; 
-            max-width: 400px;
+            width: 360px;
+            flex-shrink: 0;
             background-color: #111; 
             border: 1px solid #333; 
             border-radius: 8px; 
@@ -110,30 +110,55 @@
             flex-direction: column; 
             max-height: 100%; 
             overflow: hidden; 
-            transition: all 0.3s ease;
+            transition: transform 0.3s ease, width 0.3s ease, opacity 0.3s ease;
+        }
+
+        /* Desktop collapse toggle support */
+        .dashboard.collapsed {
+            width: 0;
+            min-width: 0;
+            padding: 0;
+            border: none;
+            opacity: 0;
+            pointer-events: none;
         }
 
         @media (max-width: 768px) {
-            main { padding: 10px; flex-direction: column; }
+            main { padding: 8px; gap: 0; }
             .dashboard {
-                position: absolute; top: 10px; right: 10px; bottom: 10px; width: 90%; max-width: 350px; z-index: 100; box-shadow: -5px 0 15px rgba(0,0,0,0.8); transform: translateX(120%);
+                position: fixed;
+                top: 56px;
+                right: 0;
+                bottom: 0;
+                width: 88%;
+                max-width: 360px;
+                z-index: 100;
+                border-radius: 8px 0 0 8px;
+                box-shadow: -6px 0 20px rgba(0,0,0,0.9);
+                transform: translateX(105%);
+                opacity: 1;
+                pointer-events: auto;
             }
-            .dashboard.active { transform: translateX(0); }
-            .video-area { flex-direction: column; }
-            .participants-grid { height: 120px; }
-            .video-square { width: 90px; height: 90px; }
-            .guest-name { max-width: 90px; font-size: 11px; }
+            .dashboard.collapsed {
+                width: 88%;
+                transform: translateX(105%);
+                opacity: 1;
+            }
+            .dashboard.active {
+                transform: translateX(0);
+            }
+            header h1 { font-size: 15px; }
         }
 
-        .dashboard-header { padding: 15px; border-bottom: 1px solid #333; flex-shrink: 0; }
-        .dashboard-header h2 { color: #fff; margin-bottom: 10px; font-size: 18px; }
+        .dashboard-header { padding: 14px; border-bottom: 1px solid #333; flex-shrink: 0; }
+        .dashboard-header h2 { color: #fff; margin-bottom: 8px; font-size: 16px; }
         
-        .invite-box { display: flex; gap: 5px; margin-top: 10px; }
+        .invite-box { display: flex; gap: 6px; margin-top: 8px; }
         .invite-box input { flex: 1; padding: 8px; background: #222; border: 1px solid #444; color: #00bcd4; border-radius: 4px; font-weight: bold; font-size: 12px; }
         .invite-box button { background-color: #00bcd4; color: #000; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; }
         .invite-box button:hover { background-color: #008ba3; }
 
-        .scrollable-content { padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; flex: 1; }
+        .scrollable-content { padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; flex: 1; }
         .scrollable-content::-webkit-scrollbar { width: 6px; }
         .scrollable-content::-webkit-scrollbar-track { background: #1a1a1a; }
         .scrollable-content::-webkit-scrollbar-thumb { background: #00bcd4; border-radius: 4px; }
@@ -141,37 +166,29 @@
         .control-group { background: #1a1a1a; padding: 12px; border-radius: 6px; border: 1px solid #2a2a2a; flex-shrink: 0; }
         .control-group h3 { margin-bottom: 10px; color: #00bcd4; font-size: 12px; text-transform: uppercase; border-bottom: 1px solid #333; padding-bottom: 5px; }
         
-        button { background-color: #333; color: #fff; border: none; padding: 8px; border-radius: 4px; cursor: pointer; transition: 0.3s; font-weight: bold; font-size: 13px;}
-        button:hover { background-color: #555; }
+        button { background-color: #333; color: #fff; border: none; padding: 8px; border-radius: 4px; cursor: pointer; transition: 0.2s; font-weight: bold; font-size: 13px; }
+        button:hover { background-color: #444; }
         
-        #end-meeting-btn { background-color: #d32f2f; color: white; width: 100%; margin-top: 10px; padding: 12px; font-size: 14px; }
+        #end-meeting-btn { background-color: #d32f2f; color: white; width: 100%; margin-top: 10px; padding: 11px; font-size: 13px; }
         #end-meeting-btn:hover { background-color: #b71c1c; }
 
-        .camera-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-        .cam-btn.active { background-color: #00bcd4; color: #000; box-shadow: 0 0 10px rgba(0, 188, 212, 0.5); }
+        #master-mute-btn { background-color: #d32f2f; width: 100%; margin-top: 8px; padding: 10px; }
+        #master-mute-btn.muted { background-color: #4caf50; color: #000; }
 
-        .camera-panel { background: #222; padding: 8px; border-radius: 4px; margin-bottom: 8px; border-left: 4px solid #00bcd4; display: flex; flex-direction: column; gap: 5px; }
-        .camera-panel.offline { border-left-color: #ff5252; opacity: 0.6; }
-        .camera-panel-header { display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 12px; }
-        .camera-controls { display: flex; gap: 5px; }
-        .cam-control-btn { flex: 1; padding: 5px; font-size: 11px; background: #444; }
-        .cam-control-btn.muted { background: #d32f2f; }
-        .cam-control-btn.cam-off { background: #ff9800; }
+        #cam-toggle-btn { background-color: #00bcd4; color: #000; width: 100%; margin-top: 8px; padding: 10px; }
+        #cam-toggle-btn.off { background-color: #ff9800; color: #000; }
 
-        #master-mute-btn { background-color: #d32f2f; width: 100%; margin-top: 10px; }
-        #master-mute-btn.muted { background-color: #4caf50; }
-        label { display: block; margin-bottom: 10px; font-size: 12px; color: #ccc; }
-        input[type="range"] { width: 100%; margin-top: 5px; }
+        label { display: block; margin-bottom: 8px; font-size: 12px; color: #ccc; }
+        input[type="range"] { width: 100%; margin-top: 6px; accent-color: #00bcd4; }
 
-        .chat-group { display: flex; flex-direction: column; min-height: 200px; }
-        .chat-window { flex: 1; background: #000; border: 1px solid #333; padding: 8px; overflow-y: auto; margin-bottom: 8px; font-size: 12px; border-radius: 4px; }
-        .chat-input { display: flex; gap: 5px; }
+        .chat-group { display: flex; flex-direction: column; min-height: 220px; flex: 1; }
+        .chat-window { flex: 1; min-height: 140px; background: #000; border: 1px solid #333; padding: 8px; overflow-y: auto; margin-bottom: 8px; font-size: 12px; border-radius: 4px; word-wrap: break-word; }
+        .chat-input { display: flex; gap: 6px; }
         .chat-input input { flex: 1; padding: 8px; background: #222; border: 1px solid #444; color: #fff; border-radius: 4px; font-size: 12px; }
-        .chat-input button { padding: 8px 15px; }
+        .chat-input button { padding: 8px 14px; background: #00bcd4; color: #000; }
     </style>
 </head>
 <body>
-
     <header>
         <h1>J.A.R.V.I.S LIVE STUDIO</h1>
         <div class="header-right">
@@ -182,13 +199,13 @@
 
     <main>
         <div class="video-area">
-            <!-- Top: Main Screen -->
+            <!-- Top: Main Screen (Active Speaker - Clean, No Buttons) -->
             <div class="main-screen-container">
-                <video id="main-video" autoplay playsinline muted></video>
+                <video id="main-video" autoplay playsinline></video>
                 <div class="no-signal" id="no-signal">WAITING FOR CAMERA ACCESS...</div>
             </div>
             
-            <!-- Bottom: Square Grid -->
+            <!-- Bottom: Horizontal Row of 110x110 Square Thumbnails -->
             <div class="participants-grid" id="participants-grid"></div>
         </div>
 
@@ -197,29 +214,25 @@
                 <h2>Studio Controls</h2>
                 <div class="invite-box">
                     <input type="text" id="invite-link" readonly value="Generating link...">
-                    <button onclick="copyInviteLink()">Copy</button>
+                    <button id="copy-link-btn" onclick="copyInviteLink()">Copy</button>
                 </div>
                 <button id="end-meeting-btn" onclick="endMeeting()">🔴 END MEETING</button>
             </div>
             
             <div class="scrollable-content">
                 <div class="control-group">
-                    <h3>Camera Selection</h3>
-                    <div class="camera-grid" id="camera-switcher-grid"></div>
-                </div>
-                <div class="control-group">
-                    <h3>My Audio</h3>
-                    <label>Mic Volume: <input type="range" id="master-volume-slider" min="0" max="1" step="0.1" value="1"></label>
+                    <h3>My Audio &amp; Video</h3>
+                    <label>Mic Volume: <span id="vol-label">100%</span>
+                        <input type="range" id="master-volume-slider" min="0" max="1" step="0.05" value="1">
+                    </label>
                     <button id="master-mute-btn" onclick="toggleMasterMute()">🔊 Mute My Mic</button>
+                    <button id="cam-toggle-btn" onclick="toggleMyCamera()">📹 Turn Camera Off</button>
                 </div>
-                <div class="control-group">
-                    <h3>Hardware Controls</h3>
-                    <div id="camera-panels-container"></div>
-                </div>
+
                 <div class="control-group chat-group">
                     <h3>Live Chat</h3>
                     <div class="chat-window" id="chat-window">
-                        <div style="color:#888; font-style:italic;">Connecting to chat...</div>
+                        <div style="color:#888; font-style:italic;">Ready for chat...</div>
                     </div>
                     <div class="chat-input">
                         <input type="text" id="chat-input" placeholder="Type a message...">
@@ -233,198 +246,380 @@
     <script>
         // --- STATE VARIABLES ---
         let peer = null;
-        let activeCamera = 1; 
-        let isMasterMuted = false;
-        let localStream = null;
-        let processedStream = null;
         let myPeerId = null;
+        let isMasterMuted = false;
+        let isCameraOn = true;
+        let localRawStream = null;
+        let outgoingStream = null;
         let audioContext = null;
         let gainNode = null;
-        
-        let myName = "";
-        const remoteNames = {}; 
-        const dataConnections = {}; 
-        const mediaCalls = {}; 
-        const peerStreams = {}; 
+        let activeSpeakerId = 'me';
 
+        let myName = "";
+        const remoteNames = {};      // peerId -> displayName
+        const dataConnections = {};  // peerId -> DataConnection
+        const mediaCalls = {};       // peerId -> MediaConnection
+        const peerStreams = {};      // peerId -> MediaStream
+
+        // --- URL & ROLE DETECTION ---
         const urlParams = new URLSearchParams(window.location.search);
         let roomId = urlParams.get('room');
         const isHost = !roomId;
 
         if (isHost) {
             roomId = 'JARVIS-' + Math.floor(1000 + Math.random() * 9000);
-            window.history.replaceState(null, null, `?room=${roomId}`);
-            myName = prompt("Enter your name (optional):") || "Host";
+            window.history.replaceState(null, '', `?room=${roomId}`);
+            myName = (prompt("Enter your name (optional):") || "").trim() || "Host";
         } else {
             document.querySelector('header h1').textContent = 'J.A.R.V.I.S GUEST';
             document.getElementById('end-meeting-btn').textContent = '🚪 LEAVE MEETING';
-            myName = prompt("Enter your name (optional):") || "Guest";
+            myName = (prompt("Enter your name (optional):") || "").trim() || "Guest";
         }
 
-        const cameraStates = [
-            { id: 1, name: 'Camera 1', isOpen: true, isMuted: false },
-            { id: 2, name: 'Camera 2', isOpen: true, isMuted: false },
-            { id: 3, name: 'Camera 3', isOpen: true, isMuted: false },
-            { id: 4, name: 'Camera 4', isOpen: true, isMuted: false },
-            { id: 5, name: 'Camera 5', isOpen: true, isMuted: false },
-            { id: 6, name: 'Camera 6', isOpen: true, isMuted: false },
-            { id: 7, name: 'Camera 7', isOpen: true, isMuted: false },
-            { id: 8, name: 'Camera 8', isOpen: true, isMuted: false },
-            { id: 9, name: 'Camera 9', isOpen: true, isMuted: false },
-            { id: 10, name: 'Camera 10', isOpen: true, isMuted: false }
-        ];
-
-        const videoElement = document.getElementById('main-video');
+        // --- DOM REFERENCES ---
+        const mainVideo = document.getElementById('main-video');
         const noSignal = document.getElementById('no-signal');
         const statusDiv = document.getElementById('connection-status');
         const masterVolumeSlider = document.getElementById('master-volume-slider');
+        const volLabel = document.getElementById('vol-label');
         const masterMuteBtn = document.getElementById('master-mute-btn');
+        const camToggleBtn = document.getElementById('cam-toggle-btn');
         const inviteLinkInput = document.getElementById('invite-link');
         const chatWindow = document.getElementById('chat-window');
         const participantsGrid = document.getElementById('participants-grid');
 
+        // --- SIDEBAR TOGGLE (MOBILE & DESKTOP) ---
         function toggleDashboard() {
-            document.getElementById('dashboard').classList.toggle('active');
+            const dash = document.getElementById('dashboard');
+            if (window.innerWidth <= 768) {
+                dash.classList.toggle('active');
+            } else {
+                dash.classList.toggle('collapsed');
+            }
         }
+
+        // Unlock Web Audio API on first user gesture (required by mobile Safari/Chrome)
+        function resumeAudioContext() {
+            if (audioContext && audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+        }
+        document.addEventListener('click', resumeAudioContext);
+        document.addEventListener('touchstart', resumeAudioContext);
 
         // --- INITIALIZATION ---
         async function init() {
-            buildCameraSwitcher();
-            buildCameraPanels();
             inviteLinkInput.value = window.location.href;
 
             try {
-                // 1. Get raw camera and microphone
-                localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-                
-                // 2. Setup audio processing (fixes mic mute/volume issues)
-                setupAudioProcessing();
+                // 1. Capture camera + microphone with echo cancellation
+                localRawStream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" },
+                    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+                });
 
-                // 3. Show yourself immediately on your own main screen (muted to prevent echo)
-                setMainVideo(localStream, myName, true);
-                highlightActiveSpeaker('me');
+                // 2. Route microphone through Web Audio API (AudioContext + GainNode)
+                setupWebAudioPipeline(localRawStream);
+
+                // 3. Add self thumbnail & display self on Main Screen initially
+                addVideoToGrid('me', localRawStream, myName, true);
+                promoteToMainScreen('me');
 
             } catch (err) {
-                console.error("Camera access denied", err);
-                noSignal.textContent = "CAMERA ACCESS DENIED. Please allow camera and mic.";
+                console.error("Media access error:", err);
+                noSignal.textContent = "CAMERA/MIC ACCESS DENIED. PLEASE ALLOW PERMISSIONS & RELOAD.";
+                // Fallback dummy stream so signaling/chat still functions if camera is blocked
+                outgoingStream = new MediaStream();
             }
 
+            // 4. Initialize PeerJS Mesh Network
             initPeer();
         }
 
-        function setupAudioProcessing() {
-            // Create an audio context to control the microphone stream
-            audioContext = new (window.AudioContext || window.webkitAudioContext)();
-            const source = audioContext.createMediaStreamSource(localStream);
-            gainNode = audioContext.createGain();
-            const destination = audioContext.createMediaStreamDestination();
-            
-            // Connect the mic to the gain node, then to the destination
-            source.connect(gainNode);
-            gainNode.connect(destination);
-            
-            // Combine the original video track with the processed audio track
-            const videoTrack = localStream.getVideoTracks()[0];
-            const audioTrack = destination.stream.getAudioTracks()[0];
-            processedStream = new MediaStream([videoTrack, audioTrack]);
+        function setupWebAudioPipeline(rawStream) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            audioContext = new AudioCtx();
+
+            const audioTracks = rawStream.getAudioTracks();
+            const videoTracks = rawStream.getVideoTracks();
+
+            if (audioTracks.length > 0) {
+                const source = audioContext.createMediaStreamSource(new MediaStream([audioTracks[0]]));
+                gainNode = audioContext.createGain();
+                gainNode.gain.value = parseFloat(masterVolumeSlider.value);
+
+                const destination = audioContext.createMediaStreamDestination();
+                source.connect(gainNode);
+                gainNode.connect(destination);
+
+                const processedAudioTrack = destination.stream.getAudioTracks()[0];
+                outgoingStream = new MediaStream([
+                    ...videoTracks,
+                    processedAudioTrack
+                ]);
+            } else {
+                outgoingStream = rawStream;
+            }
         }
 
         function initPeer() {
-            peer = new Peer(isHost ? roomId : undefined, { debug: 2 });
+            const peerConfig = {
+                debug: 1,
+                config: {
+                    iceServers: [
+                        { urls: 'stun:stun.l.google.com:19302' },
+                        { urls: 'stun:stun1.l.google.com:19302' },
+                        { urls: 'stun:stun2.l.google.com:19302' }
+                    ]
+                }
+            };
+
+            peer = new Peer(isHost ? roomId : undefined, peerConfig);
 
             peer.on('open', (id) => {
                 myPeerId = id;
-                statusDiv.textContent = `Live (Room: ${roomId})`;
+                statusDiv.textContent = `Live (${roomId})`;
                 statusDiv.style.color = '#4caf50';
-                
-                // Add self to the grid
-                addVideoToGrid('me', localStream, myName);
 
                 if (!isHost) {
-                    connectToHost();
+                    // Guest connects to Host via DataConnection first
+                    connectToPeer(roomId, true);
                 }
             });
 
             peer.on('error', (err) => {
-                console.error(err);
+                console.error("PeerJS Error:", err);
                 if (err.type === 'unavailable-id') {
-                    statusDiv.textContent = 'Status: Room Full';
-                    alert("This room is already active. Please check your link.");
+                    statusDiv.textContent = 'Room ID Taken';
+                    statusDiv.style.color = '#ff5252';
+                    alert("A Host is already running this room ID. Open a fresh link without ?room= to host.");
+                } else if (err.type === 'peer-unavailable') {
+                    statusDiv.textContent = 'Host Offline';
+                    statusDiv.style.color = '#ff5252';
                 }
             });
 
-            // Host receives calls here
-            peer.on('call', (call) => {
-                call.answer(processedStream);
-                mediaCalls[call.peer] = call;
+            // Incoming DataConnection from any peer in the mesh
+            peer.on('connection', (conn) => {
+                bindDataConnection(conn, false);
+            });
 
-                call.on('stream', (remoteStream) => {
-                    const guestName = remoteNames[call.peer] || `Guest ${call.peer.substring(0,4)}`;
-                    addVideoToGrid(call.peer, remoteStream, guestName);
-                    
-                    // Auto-switch host view to the newly connected guest
-                    if (isHost) {
-                        setMainVideo(remoteStream, guestName, false);
-                        highlightActiveSpeaker(call.peer);
+            // Incoming MediaCall (Audio/Video) from any peer in the mesh
+            peer.on('call', (call) => {
+                console.log("Answering incoming call from:", call.peer);
+                call.answer(outgoingStream);
+                bindMediaCall(call);
+            });
+        }
+
+        // --- STRICT MESH CONNECTION & CALL SEQUENCE ---
+        // Rule 6: Initiate WebRTC media call ONLY AFTER conn.on('open') fires
+        function connectToPeer(targetPeerId, shouldInitiateCall) {
+            if (!targetPeerId || targetPeerId === myPeerId) return;
+
+            if (!dataConnections[targetPeerId]) {
+                if (targetPeerId === roomId) {
+                    statusDiv.textContent = 'Connecting...';
+                    statusDiv.style.color = '#ff9800';
+                }
+
+                const conn = peer.connect(targetPeerId, { reliable: true });
+                bindDataConnection(conn, shouldInitiateCall);
+            } else if (dataConnections[targetPeerId].open && shouldInitiateCall && !mediaCalls[targetPeerId]) {
+                startMediaCall(targetPeerId);
+            }
+        }
+
+        function bindDataConnection(conn, shouldInitiateCall) {
+            const remoteId = conn.peer;
+            dataConnections[remoteId] = conn;
+
+            conn.on('open', () => {
+                console.log("DataConnection OPEN with:", remoteId);
+
+                if (remoteId === roomId) {
+                    statusDiv.textContent = `Connected (${roomId})`;
+                    statusDiv.style.color = '#4caf50';
+                }
+
+                // 1. Exchange display names immediately upon open
+                conn.send({ type: 'intro', name: myName });
+
+                // 2. If Host, broadcast existing mesh roster so everyone connects to everyone
+                if (isHost) {
+                    const existingPeers = Object.keys(dataConnections).filter(
+                        pid => pid !== remoteId && dataConnections[pid].open
+                    );
+
+                    // Send existing peer list to the newly joined peer
+                    const roster = existingPeers.map(pid => ({
+                        peerId: pid,
+                        name: remoteNames[pid] || `Guest ${pid.slice(0, 4)}`
+                    }));
+                    conn.send({ type: 'peer_list', peers: roster });
+
+                    // Notify all existing peers about the newly joined peer
+                    existingPeers.forEach(pid => {
+                        dataConnections[pid].send({
+                            type: 'new_peer',
+                            peerId: remoteId,
+                            name: remoteNames[remoteId] || `Guest ${remoteId.slice(0, 4)}`
+                        });
+                    });
+                }
+
+                // 3. CRITICAL: Start WebRTC media call ONLY NOW that DataConnection is open
+                if (shouldInitiateCall && !mediaCalls[remoteId]) {
+                    startMediaCall(remoteId);
+                }
+            });
+
+            conn.on('data', (data) => {
+                handleDataMessage(remoteId, data);
+            });
+
+            conn.on('close', () => {
+                cleanupPeer(remoteId);
+            });
+
+            conn.on('error', (err) => {
+                console.error("DataConnection error with", remoteId, err);
+            });
+        }
+
+        function handleDataMessage(senderId, data) {
+            if (!data || !data.type) return;
+
+            if (data.type === 'intro') {
+                remoteNames[senderId] = data.name;
+                updateGridLabel(senderId, data.name);
+
+                // If host already knows other peers, forward updated name to them
+                if (isHost) {
+                    Object.keys(dataConnections).forEach(pid => {
+                        if (pid !== senderId && dataConnections[pid].open) {
+                            dataConnections[pid].send({
+                                type: 'peer_name_update',
+                                peerId: senderId,
+                                name: data.name
+                            });
+                        }
+                    });
+                }
+            }
+
+            if (data.type === 'peer_name_update') {
+                remoteNames[data.peerId] = data.name;
+                updateGridLabel(data.peerId, data.name);
+            }
+
+            // Mesh handshake: Connect to all existing peers in the room
+            if (data.type === 'peer_list' && Array.isArray(data.peers)) {
+                data.peers.forEach(p => {
+                    if (p.peerId && p.peerId !== myPeerId) {
+                        remoteNames[p.peerId] = p.name;
+                        // Open data connection, and once open, initiate media call
+                        connectToPeer(p.peerId, true);
                     }
                 });
+            }
 
-                call.on('close', () => {
-                    removeVideoFromGrid(call.peer);
-                    delete mediaCalls[call.peer];
-                    delete remoteNames[call.peer];
-                });
+            // Mesh handshake: Prepare for newly joined peer (they will call us once their conn opens)
+            if (data.type === 'new_peer' && data.peerId) {
+                remoteNames[data.peerId] = data.name;
+            }
+
+            if (data.type === 'chat') {
+                addChatMessage(data.sender, data.message, '#00bcd4');
+            }
+        }
+
+        function startMediaCall(targetPeerId) {
+            if (mediaCalls[targetPeerId]) return;
+            console.log("Initiating media call to:", targetPeerId);
+            const call = peer.call(targetPeerId, outgoingStream);
+            if (call) {
+                bindMediaCall(call);
+            }
+        }
+
+        function bindMediaCall(call) {
+            const remoteId = call.peer;
+            mediaCalls[remoteId] = call;
+
+            call.on('stream', (remoteStream) => {
+                console.log("Received remote stream from:", remoteId);
+                const label = remoteNames[remoteId] || (remoteId === roomId ? 'Host' : `Guest ${remoteId.slice(0, 4)}`);
+                addVideoToGrid(remoteId, remoteStream, label, false);
+
+                // Auto-focus newly joined participant on Host screen
+                if (isHost) {
+                    promoteToMainScreen(remoteId);
+                }
             });
 
-            peer.on('connection', (conn) => {
-                setupDataConnection(conn);
+            call.on('close', () => {
+                cleanupPeer(remoteId);
+            });
+
+            call.on('error', (err) => {
+                console.error("MediaCall error with", remoteId, err);
             });
         }
 
-        function connectToHost() {
-            statusDiv.textContent = `Connecting...`;
-            const conn = peer.connect(roomId);
-            
-            conn.on('open', () => {
-                // Send name first
-                conn.send({ type: 'name', name: myName });
+        function cleanupPeer(peerId) {
+            const leftName = remoteNames[peerId] || 'A participant';
+            if (dataConnections[peerId]) {
+                try { dataConnections[peerId].close(); } catch (e) {}
+                delete dataConnections[peerId];
+            }
+            if (mediaCalls[peerId]) {
+                try { mediaCalls[peerId].close(); } catch (e) {}
+                delete mediaCalls[peerId];
+            }
+            delete peerStreams[peerId];
+            delete remoteNames[peerId];
 
-                // Call host with processed stream
-                const call = peer.call(roomId, processedStream);
-                mediaCalls[roomId] = call;
+            const wrapper = document.getElementById(`video-wrapper-${peerId}`);
+            if (wrapper) {
+                wrapper.remove();
+                addChatMessage('System', `${leftName} left the studio.`, '#ff5252');
+            }
 
-                call.on('stream', (remoteStream) => {
-                    const hostName = remoteNames[roomId] || "Host";
-                    addVideoToGrid(roomId, remoteStream, hostName);
-                    statusDiv.textContent = `Connected`;
-                });
-                
-                setupDataConnection(conn);
-            });
+            // If the disconnected peer was on the main screen, return to self
+            if (activeSpeakerId === peerId) {
+                promoteToMainScreen('me');
+            }
         }
 
-        // --- DYNAMIC GRID MANAGEMENT ---
-        function addVideoToGrid(id, stream, label) {
-            if (document.getElementById(`video-wrapper-${id}`)) return;
+        // --- THUMBNAIL GRID & MAIN SCREEN PROMOTION ---
+        function addVideoToGrid(id, stream, label, isLocal) {
+            peerStreams[id] = stream;
 
-            peerStreams[id] = stream; 
+            const existing = document.getElementById(`video-wrapper-${id}`);
+            if (existing) {
+                const vid = existing.querySelector('video');
+                if (vid && vid.srcObject !== stream) vid.srcObject = stream;
+                updateGridLabel(id, label);
+                return;
+            }
 
             const wrapper = document.createElement('div');
             wrapper.className = 'guest-video-wrapper';
             wrapper.id = `video-wrapper-${id}`;
-            
+            wrapper.title = `Click to view ${label} on main screen`;
+
             const square = document.createElement('div');
             square.className = 'video-square';
-            
+
             const video = document.createElement('video');
             video.autoplay = true;
             video.playsInline = true;
             video.srcObject = stream;
-            
-            // Mute local preview to prevent echo
-            if (id === 'me' || id === myPeerId) {
-                video.muted = true; 
-            }
+
+            // Thumbnails are always muted so audio only plays once (from main screen or active stream)
+            video.muted = true;
+            if (isLocal) video.classList.add('mirrored');
 
             square.appendChild(video);
 
@@ -434,114 +629,104 @@
 
             wrapper.appendChild(square);
             wrapper.appendChild(nameTag);
-            
-            // Clicking a square moves it to the main screen
+
+            // Click any square thumbnail (including Host's own square) to promote to Main Screen
             wrapper.onclick = () => {
-                const isMyStream = (id === 'me' || id === myPeerId);
-                setMainVideo(stream, label, isMyStream);
-                highlightActiveSpeaker(id);
+                promoteToMainScreen(id);
             };
-            
+
             participantsGrid.appendChild(wrapper);
         }
 
-        function removeVideoFromGrid(id) {
-            const el = document.getElementById(`video-wrapper-${id}`);
-            if (el) el.remove();
-            delete peerStreams[id];
-        }
-
-        function setMainVideo(stream, name, isMuted = false) {
-            if (!stream) {
-                videoElement.srcObject = null;
-                noSignal.style.display = 'block';
-                noSignal.textContent = "NO SIGNAL";
-                return;
+        function updateGridLabel(id, label) {
+            const nameTag = document.querySelector(`#video-wrapper-${id} .guest-name`);
+            if (nameTag && label) {
+                nameTag.textContent = label;
             }
-            videoElement.srcObject = stream;
-            videoElement.muted = isMuted;
-            videoElement.style.display = 'block';
+            if (activeSpeakerId === id) {
+                statusDiv.textContent = `Active: ${label}`;
+            }
+        }
+
+        function promoteToMainScreen(id) {
+            const stream = peerStreams[id];
+            if (!stream) return;
+
+            activeSpeakerId = id;
+            const isLocal = (id === 'me' || id === myPeerId);
+            const displayName = isLocal ? myName : (remoteNames[id] || (id === roomId ? 'Host' : `Guest ${id.slice(0, 4)}`));
+
+            mainVideo.srcObject = stream;
+            // Mute only if it's our own local camera to avoid acoustic feedback; unmute remote peers so we hear them!
+            mainVideo.muted = isLocal;
+            if (isLocal) {
+                mainVideo.classList.add('mirrored');
+            } else {
+                mainVideo.classList.remove('mirrored');
+            }
+
+            mainVideo.style.display = 'block';
             noSignal.style.display = 'none';
-            statusDiv.textContent = `Watching: ${name}`;
-        }
+            statusDiv.textContent = `Active: ${displayName}`;
+            statusDiv.style.color = '#4caf50';
 
-        function highlightActiveSpeaker(id) {
-            document.querySelectorAll('.guest-video-wrapper').forEach(el => el.classList.remove('active-speaker'));
+            // Highlight active thumbnail border
+            document.querySelectorAll('.guest-video-wrapper').forEach(el => {
+                el.classList.remove('active-speaker');
+            });
             const activeWrapper = document.getElementById(`video-wrapper-${id}`);
-            if (activeWrapper) activeWrapper.classList.add('active-speaker');
+            if (activeWrapper) {
+                activeWrapper.classList.add('active-speaker');
+            }
         }
 
-        // --- MESH NETWORKING & CHAT ---
-        function setupDataConnection(conn) {
-            conn.on('open', () => {
-                dataConnections[conn.peer] = conn;
-                
-                // If we are the host, inform the new guest about existing users
-                if (isHost) {
-                    conn.send({ type: 'name', name: myName });
-                    Object.keys(dataConnections).forEach(peerId => {
-                        if (peerId !== conn.peer) {
-                            dataConnections[peerId].send({ type: 'new_peer', peerId: conn.peer, name: remoteNames[conn.peer] || "Guest" });
-                            conn.send({ type: 'new_peer', peerId: peerId, name: remoteNames[peerId] || "Guest" });
-                            initiateCallToPeer(peerId);
-                        }
-                    });
+        // Ensure remote participants are still audible even if another participant is focused on main screen
+        function syncRemoteAudioPlayback() {
+            Object.keys(peerStreams).forEach(id => {
+                if (id === 'me' || id === myPeerId) return;
+                const thumbVid = document.querySelector(`#video-wrapper-${id} video`);
+                if (thumbVid) {
+                    // Unmute thumbnail if not currently on main screen so multi-party conversation works seamlessly
+                    thumbVid.muted = (activeSpeakerId === id);
                 }
-            });
-
-            conn.on('data', (data) => {
-                if (data.type === 'name') {
-                    remoteNames[conn.peer] = data.name;
-                    const nameTag = document.querySelector(`#video-wrapper-${conn.peer} .guest-name`);
-                    if (nameTag) nameTag.textContent = data.name;
-                }
-                if (data.type === 'new_peer') {
-                    remoteNames[data.peerId] = data.name;
-                    initiateCallToPeer(data.peerId);
-                }
-                if (data.type === 'chat') {
-                    addChatMessage(data.sender, data.message, '#00bcd4');
-                }
-            });
-
-            conn.on('close', () => {
-                delete dataConnections[conn.peer];
-                addChatMessage('System', 'A user left the room.', '#ff5252');
             });
         }
+        setInterval(syncRemoteAudioPlayback, 500);
 
-        function initiateCallToPeer(peerId) {
-            if (mediaCalls[peerId]) return; 
-            
-            const call = peer.call(peerId, processedStream);
-            mediaCalls[peerId] = call;
-
-            call.on('stream', (remoteStream) => {
-                const guestName = remoteNames[peerId] || `Guest ${peerId.substring(0,4)}`;
-                addVideoToGrid(peerId, remoteStream, guestName);
-            });
-        }
-
+        // --- REAL-TIME TEXT CHAT ---
         function sendMessage() {
             const input = document.getElementById('chat-input');
             const message = input.value.trim();
-            if (message !== '') {
-                addChatMessage('You', message, '#fff');
-                const data = { type: 'chat', sender: myName, message: message };
-                Object.values(dataConnections).forEach(conn => {
-                    if (conn.open) conn.send(data);
-                });
-                input.value = '';
-            }
+            if (!message) return;
+
+            addChatMessage(`${myName} (You)`, message, '#ffffff');
+
+            const payload = { type: 'chat', sender: myName, message: message };
+            Object.values(dataConnections).forEach(conn => {
+                if (conn.open) {
+                    conn.send(payload);
+                }
+            });
+
+            input.value = '';
         }
 
         function addChatMessage(sender, message, color) {
-            if (chatWindow.innerHTML.includes('Connecting to chat...')) {
-                chatWindow.innerHTML = ''; 
+            if (chatWindow.querySelector('div[style*="italic"]')) {
+                chatWindow.innerHTML = '';
             }
             const msgDiv = document.createElement('div');
-            msgDiv.style.marginBottom = '8px';
-            msgDiv.innerHTML = `<strong style="color: ${color};">${sender}:</strong> ${message}`;
+            msgDiv.style.marginBottom = '6px';
+
+            const strong = document.createElement('strong');
+            strong.style.color = color;
+            strong.textContent = `${sender}: `;
+
+            const span = document.createElement('span');
+            span.textContent = message;
+
+            msgDiv.appendChild(strong);
+            msgDiv.appendChild(span);
             chatWindow.appendChild(msgDiv);
             chatWindow.scrollTop = chatWindow.scrollHeight;
         }
@@ -550,143 +735,25 @@
             if (e.key === 'Enter') sendMessage();
         });
 
-        function endMeeting() {
-            const confirmEnd = confirm(isHost ? "Are you sure you want to end the meeting for everyone?" : "Are you sure you want to leave the meeting?");
-            
-            if (confirmEnd) {
-                if (localStream) localStream.getTracks().forEach(track => track.stop());
-                if (audioContext) audioContext.close();
-                Object.values(dataConnections).forEach(conn => conn.close());
-                Object.values(mediaCalls).forEach(call => call.close());
-                if (peer) peer.destroy();
-
-                document.body.innerHTML = `
-                    <div style="display: flex; justify-content: center; align-items: center; height: 100vh; flex-direction: column; background: #0a0a0a; color: white;">
-                        <h1 style="color: #00bcd4; margin-bottom: 20px;">Meeting Ended</h1>
-                        <p style="margin-bottom: 30px; color: #888;">You have successfully left the studio.</p>
-                        <button onclick="window.location.href='${window.location.pathname}'" style="padding: 15px 30px; font-size: 16px; background: #00bcd4; color: #000; border: none; border-radius: 5px; cursor: pointer; font-weight: bold;">Start New Meeting</button>
-                    </div>
-                `;
-            }
-        }
-
-        function buildCameraSwitcher() {
-            const grid = document.getElementById('camera-switcher-grid');
-            cameraStates.forEach(cam => {
-                const btn = document.createElement('button');
-                btn.className = `cam-btn ${cam.id === activeCamera ? 'active' : ''}`;
-                btn.id = `switch-btn-${cam.id}`;
-                btn.textContent = cam.name;
-                btn.onclick = () => switchCamera(cam.id);
-                grid.appendChild(btn);
-            });
-        }
-
-        function buildCameraPanels() {
-            const container = document.getElementById('camera-panels-container');
-            cameraStates.forEach(cam => {
-                const panel = document.createElement('div');
-                panel.className = `camera-panel ${!cam.isOpen ? 'offline' : ''}`;
-                panel.id = `panel-cam-${cam.id}`;
-                
-                panel.innerHTML = `
-                    <div class="camera-panel-header">
-                        <span>${cam.name}</span>
-                        <span id="status-${cam.id}" style="color: ${cam.isOpen ? '#4caf50' : '#ff5252'}">
-                            ${cam.isOpen ? 'ONLINE' : 'OFFLINE'}
-                        </span>
-                    </div>
-                    <div class="camera-controls">
-                        <button class="cam-control-btn ${cam.isMuted ? 'muted' : ''}" id="mute-btn-${cam.id}" onclick="toggleCameraMute(${cam.id})">
-                            ${cam.isMuted ? '🔇 Unmute' : '🎤 Mute'}
-                        </button>
-                        <button class="cam-control-btn ${!cam.isOpen ? 'cam-off' : ''}" id="power-btn-${cam.id}" onclick="toggleCameraPower(${cam.id})">
-                            ${cam.isOpen ? 'Close' : 'Open'}
-                        </button>
-                    </div>
-                `;
-                container.appendChild(panel);
-            });
-        }
-
-        function switchCamera(camId) {
-            activeCamera = camId;
-            document.querySelectorAll('.cam-btn').forEach((btn) => {
-                if (btn.id === `switch-btn-${camId}`) btn.classList.add('active');
-                else btn.classList.remove('active');
-            });
-            connectToCameraFeed(camId);
-        }
-
-        function connectToCameraFeed(camId) {
-            const cam = cameraStates.find(c => c.id === camId);
-            if (!cam.isOpen) {
-                setMainVideo(null, "Camera Offline");
-                return;
-            }
-            if (localStream) {
-                setMainVideo(localStream, myName, true);
-                highlightActiveSpeaker('me');
-            }
-        }
-
-        function toggleCameraMute(camId) {
-            const cam = cameraStates.find(c => c.id === camId);
-            cam.isMuted = !cam.isMuted;
-            const btn = document.getElementById(`mute-btn-${camId}`);
-            
-            if (cam.isMuted) {
-                btn.classList.add('muted');
-                btn.textContent = '🔇 Unmute';
-            } else {
-                btn.classList.remove('muted');
-                btn.textContent = '🎤 Mute';
-            }
-
-            if (localStream) {
-                const audioTracks = localStream.getAudioTracks();
-                audioTracks.forEach(track => {
-                    track.enabled = !cam.isMuted;
-                });
-            }
-        }
-
-        function toggleCameraPower(camId) {
-            const cam = cameraStates.find(c => c.id === camId);
-            cam.isOpen = !cam.isOpen;
-            const panel = document.getElementById(`panel-cam-${camId}`);
-            const statusText = document.getElementById(`status-${camId}`);
-            const btn = document.getElementById(`power-btn-${camId}`);
-
-            if (cam.isOpen) {
-                panel.classList.remove('offline');
-                statusText.textContent = 'ONLINE';
-                statusText.style.color = '#4caf50';
-                btn.textContent = 'Close';
-                btn.classList.remove('cam-off');
-            } else {
-                panel.classList.add('offline');
-                statusText.textContent = 'OFFLINE';
-                statusText.style.color = '#ff5252';
-                btn.textContent = 'Open';
-                btn.classList.add('cam-off');
-            }
-            if (activeCamera === camId) connectToCameraFeed(camId);
-        }
-
+        // --- REAL-TIME MICROPHONE & CAMERA CONTROLS ---
         masterVolumeSlider.addEventListener('input', (e) => {
-            if (gainNode) {
-                gainNode.gain.value = e.target.value;
+            resumeAudioContext();
+            const val = parseFloat(e.target.value);
+            volLabel.textContent = `${Math.round(val * 100)}%`;
+            if (gainNode && !isMasterMuted) {
+                gainNode.gain.setValueAtTime(val, audioContext.currentTime);
             }
         });
 
         function toggleMasterMute() {
+            resumeAudioContext();
             isMasterMuted = !isMasterMuted;
-            
+
             if (gainNode) {
-                gainNode.gain.value = isMasterMuted ? 0 : masterVolumeSlider.value;
+                const targetGain = isMasterMuted ? 0 : parseFloat(masterVolumeSlider.value);
+                gainNode.gain.setValueAtTime(targetGain, audioContext.currentTime);
             }
-            
+
             if (isMasterMuted) {
                 masterMuteBtn.textContent = '🔇 Unmute My Mic';
                 masterMuteBtn.classList.add('muted');
@@ -696,20 +763,59 @@
             }
         }
 
+        function toggleMyCamera() {
+            if (!localRawStream) return;
+            isCameraOn = !isCameraOn;
+            localRawStream.getVideoTracks().forEach(track => {
+                track.enabled = isCameraOn;
+            });
+
+            if (isCameraOn) {
+                camToggleBtn.textContent = '📹 Turn Camera Off';
+                camToggleBtn.classList.remove('off');
+            } else {
+                camToggleBtn.textContent = '🚫 Turn Camera On';
+                camToggleBtn.classList.add('off');
+            }
+        }
+
         function copyInviteLink() {
             inviteLinkInput.select();
-            inviteLinkInput.setSelectionRange(0, 99999); 
+            inviteLinkInput.setSelectionRange(0, 99999);
             navigator.clipboard.writeText(inviteLinkInput.value);
-            
-            const btn = event.target;
-            const originalText = btn.textContent;
+
+            const btn = document.getElementById('copy-link-btn');
             btn.textContent = 'Copied!';
             btn.style.backgroundColor = '#4caf50';
-            
+
             setTimeout(() => {
-                btn.textContent = originalText;
+                btn.textContent = 'Copy';
                 btn.style.backgroundColor = '#00bcd4';
             }, 2000);
+        }
+
+        function endMeeting() {
+            const confirmEnd = confirm(
+                isHost
+                    ? "Are you sure you want to end the meeting?"
+                    : "Are you sure you want to leave the meeting?"
+            );
+
+            if (confirmEnd) {
+                if (localRawStream) localRawStream.getTracks().forEach(track => track.stop());
+                if (audioContext) audioContext.close();
+                Object.values(dataConnections).forEach(conn => conn.close());
+                Object.values(mediaCalls).forEach(call => call.close());
+                if (peer) peer.destroy();
+
+                document.body.innerHTML = `
+                    <div style="display:flex; justify-content:center; align-items:center; height:100vh; flex-direction:column; background:#0a0a0a; color:white; padding:20px; text-align:center;">
+                        <h1 style="color:#00bcd4; margin-bottom:16px;">Meeting Ended</h1>
+                        <p style="margin-bottom:28px; color:#888;">You have disconnected from J.A.R.V.I.S Live Studio.</p>
+                        <button onclick="window.location.href='${window.location.pathname}'" style="padding:14px 28px; font-size:15px; background:#00bcd4; color:#000; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">Start New Meeting</button>
+                    </div>
+                `;
+            }
         }
 
         window.onload = init;
